@@ -340,6 +340,23 @@ const TABLES = [
         updated_at     DATETIME      NOT NULL DEFAULT NOW() ON UPDATE CURRENT_TIMESTAMP,
         PRIMARY KEY (setting_key)
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`,
+
+    // ── Journal des appels webhook sortants ────────────────────────────────────
+    `CREATE TABLE IF NOT EXISTS wa_webhook_logs (
+        id            VARCHAR(36)   NOT NULL,
+        tenant_id     VARCHAR(36)   NOT NULL,
+        event         VARCHAR(80)   NOT NULL,
+        url           VARCHAR(500)  NOT NULL,
+        status_code   SMALLINT      DEFAULT NULL,
+        status        VARCHAR(10)   NOT NULL DEFAULT 'failed',
+        duration_ms   INT           DEFAULT NULL,
+        error_message TEXT          DEFAULT NULL,
+        created_at    DATETIME      NOT NULL DEFAULT NOW(),
+        PRIMARY KEY (id),
+        INDEX idx_wa_webhook_logs_tenant     (tenant_id),
+        INDEX idx_wa_webhook_logs_status     (status),
+        INDEX idx_wa_webhook_logs_created_at (created_at)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`,
 ]
 
 // ── Migrations idempotentes — colonnes ajoutées progressivement ───────────────

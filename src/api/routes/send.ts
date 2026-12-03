@@ -213,7 +213,7 @@ export function sendRouter(tenantManager: TenantManager): Router {
                 tenantManager.emit('message_status', tenantId, {
                     messageId, status: 'sent', to: remoteJid, waMessageId,
                 })
-                notifyWebhook(webhookUrl, { event: 'message.sent', messageId, tenantId, to: remoteJid, waMessageId })
+                notifyWebhook(webhookUrl, { event: 'message.sent', messageId, tenantId, to: remoteJid, waMessageId }, tenantId)
             })
             .catch(async (err) => {
                 const message = err instanceof Error ? err.message : String(err)
@@ -222,39 +222,72 @@ export function sendRouter(tenantManager: TenantManager): Router {
                 tenantManager.emit('message_status', tenantId, {
                     messageId, status: 'failed', to: remoteJid, error: message,
                 })
-                notifyWebhook(webhookUrl, { event: 'message.failed', messageId, tenantId, to: remoteJid, error: message })
+                notifyWebhook(webhookUrl, { event: 'message.failed', messageId, tenantId, to: remoteJid, error: message }, tenantId)
             })
     }
 
-    function notifyWebhook(url: string | null, payload: unknown): void {
+    function notifyWebhook(url: string | null, payload: unknown, tenantId?: string): void {
         if (!url) return
+        const startMs = Date.now()
         import('https').then(async ({ request }) => {
+            const { createWebhookLog } = await import('../../db/WebhookLogStore.js')
+            const event = (payload as Record<string, unknown>)?.['event'] as string ?? 'unknown'
             try {
                 const body = JSON.stringify(payload)
-                
-                // Signer le payload pour que le tenant puisse vérifier l'authenticité
                 const { signWebhookPayload } = await import('../../services/webhookSigner.js')
                 const signature = signWebhookPayload(payload)
-                
                 const urlObj = new URL(url)
-                const req = request({
-                    hostname: urlObj.hostname,
-                    port:     urlObj.port || (urlObj.protocol === 'https:' ? 443 : 80),
-                    path:     urlObj.pathname + urlObj.search,
-                    method:   'POST',
-                    headers:  { 
-                        'Content-Type':          'application/json', 
-                        'Content-Length':        Buffer.byteLength(body),
-                        'User-Agent':            'Convessa-Webhook/2.0',
-                        'X-Convessa-Signature':  signature,
-                        'X-Convessa-Delivery':   Date.now().toString(),
-                    },
-                    timeout:  10_000,
-                }, () => { /* réponse ignorée — fire and forget */ })
-                req.on('error', (err) => logger.warn({ component: 'SendRoute', url, err }, 'Erreur webhook message'))
-                req.write(body)
-                req.end()
-            } catch { /* ignoré */ }
+
+                await new Promise<void>((resolve) => {
+                    const req = request({
+                        hostname: urlObj.hostname,
+                        port:     urlObj.port || (urlObj.protocol === 'https:' ? 443 : 80),
+                        path:     urlObj.pathname + urlObj.search,
+                        method:   'POST',
+                        headers:  {
+                            'Content-Type':         'application/json',
+                            'Content-Length':       Buffer.byteLength(body),
+                            'User-Agent':           'Convessa-Webhook/2.0',
+                            'X-Convessa-Signature': signature,
+                            'X-Convessa-Delivery':  Date.now().toString(),
+                        },
+                        timeout: 10_000,
+                    }, (res) => {
+                        const durationMs = Date.now() - startMs
+                        const statusCode = res.statusCode ?? 0
+                        const ok = statusCode >= 200 && statusCode < 300
+                        if (tenantId) {
+                            createWebhookLog({ tenantId, event, url, statusCode, status: ok ? 'success' : 'failed', durationMs, errorMessage: ok ? null : `HTTP ${statusCode}` })
+                        }
+                        res.resume()
+                        resolve()
+                    })
+                    req.on('timeout', () => {
+                        req.destroy()
+                        const durationMs = Date.now() - startMs
+                        if (tenantId) {
+                            createWebhookLog({ tenantId, event, url, statusCode: null, status: 'timeout', durationMs, errorMessage: 'Timeout (10s)' })
+                        }
+                        resolve()
+                    })
+                    req.on('error', (err) => {
+                        const durationMs = Date.now() - startMs
+                        logger.warn({ component: 'SendRoute', url, err }, 'Erreur webhook message')
+                        if (tenantId) {
+                            createWebhookLog({ tenantId, event, url, statusCode: null, status: 'failed', durationMs, errorMessage: err.message })
+                        }
+                        resolve()
+                    })
+                    req.write(body)
+                    req.end()
+                })
+            } catch (err: unknown) {
+                const durationMs = Date.now() - startMs
+                const msg = err instanceof Error ? err.message : 'Erreur inconnue'
+                if (tenantId) {
+                    createWebhookLog({ tenantId, event, url, statusCode: null, status: 'failed', durationMs, errorMessage: msg })
+                }
+            }
         }).catch(() => {})
     }
 

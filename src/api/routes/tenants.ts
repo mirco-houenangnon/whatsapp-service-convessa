@@ -15,6 +15,7 @@ import {
     listTenants,
 }                               from '../../db/TenantStore.js'
 import { listLoggedMessagesForTenant } from '../../db/MessageLogStore.js'
+import { listWebhookLogsForTenant }    from '../../db/WebhookLogStore.js'
 import { TenantManager }       from '../../whatsapp/TenantManager.js'
 import { config }              from '../../config.js'
 import { logger, maskPhone }   from '../../services/logger.js'
@@ -418,6 +419,33 @@ export function tenantsRouter(tenantManager: TenantManager): Router {
                 message:  isTimeout ? 'Timeout — le webhook n\'a pas répondu en 8 secondes' : `Impossible de joindre le webhook : ${msg}`,
             })
         }
+    })
+
+    // ── GET /api/v1/tenants/me/webhook/logs — historique des appels webhook ─────
+    router.get('/tenants/me/webhook/logs', rateLimit, requireFirebaseAuth, async (req, res) => {
+        const tenant = await getTenantByUserUid(req.firebaseUser!.uid)
+        if (!tenant) {
+            res.status(404).json({ success: false, error: { code: 'TENANT_NOT_FOUND', message: 'Aucune session liée à ce compte' } })
+            return
+        }
+        const limit = Math.min(parseInt(req.query['limit'] as string) || 50, 200)
+        const logs  = await listWebhookLogsForTenant(tenant.id, limit)
+        res.json({
+            success:    true,
+            tenantId:   tenant.id,
+            webhookUrl: tenant.webhookUrl,
+            count:      logs.length,
+            logs:       logs.map(l => ({
+                id:           l.id,
+                event:        l.event,
+                url:          l.url,
+                statusCode:   l.statusCode,
+                status:       l.status,
+                durationMs:   l.durationMs,
+                errorMessage: l.errorMessage,
+                createdAt:    l.createdAt,
+            })),
+        })
     })
 
     // ═══════════════════════════════════════════════════════════════════════

@@ -358,6 +358,19 @@ const TABLES = [
         INDEX idx_wa_webhook_logs_created_at (created_at)
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`,
 
+    // ── Cache des sondages (poll) envoyés - pour déchiffrer les votes ──────────
+    `CREATE TABLE IF NOT EXISTS wa_poll_cache (
+        wa_message_id   VARCHAR(100)  NOT NULL,
+        tenant_id       VARCHAR(36)   NOT NULL,
+        creator_jid     VARCHAR(60)   NOT NULL,
+        message_secret  VARCHAR(64)   NOT NULL COMMENT 'hex(32 bytes AES key)',
+        buttons         JSON          NOT NULL COMMENT '[{id, text}]',
+        created_at      DATETIME      NOT NULL DEFAULT NOW(),
+        PRIMARY KEY (wa_message_id),
+        INDEX idx_wa_poll_cache_tenant     (tenant_id),
+        INDEX idx_wa_poll_cache_created_at (created_at)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`,
+
     // ── Multi-webhooks par tenant ──────────────────────────────────────────────
     `CREATE TABLE IF NOT EXISTS wa_tenant_webhooks (
         id          VARCHAR(36)   NOT NULL,

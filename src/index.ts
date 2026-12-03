@@ -26,6 +26,7 @@ import { logger }          from './services/logger.js'
 import { testConnection }  from './db/connection.js'
 import { closePool }       from './db/connection.js'
 import { runMigrations }   from './db/migrations.js'
+import { cleanExpiredPolls } from './db/PollStore.js'
 import { WhatsAppManager } from './whatsapp/WhatsAppManager.js'
 import { TenantManager }   from './whatsapp/TenantManager.js'
 import { QueueProcessor }  from './whatsapp/QueueProcessor.js'
@@ -197,6 +198,7 @@ async function bootstrap(): Promise<void> {
     try {
         await testConnection()
         await runMigrations()
+        cleanExpiredPolls() // fire-and-forget, non bloquant
 
         gateway.setup()
 

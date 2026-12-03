@@ -46,12 +46,6 @@ interface TenantSession {
     lastQr:       string | null
     reconnects:   number
     phone:        string | null
-    // Map waMessageId → données du poll envoyé (pour déchiffrer les votes)
-    pollCache:    Map<string, {
-        buttons:       Array<{ id: string; text: string }>
-        messageSecret: Buffer
-        creatorJid:    string
-    }>
 }
 
 const baileysLogger = {
@@ -151,7 +145,6 @@ export class TenantManager extends EventEmitter {
                 lastQr:      null,
                 reconnects:  reconnectAttempt,
                 phone:       null,
-                pollCache:   new Map(),
             }
 
             this.sessions.set(tenantId, session)
@@ -337,13 +330,13 @@ export class TenantManager extends EventEmitter {
                         const waMessageId = update.key.id
                         if (!waMessageId) continue
 
-                        const pollData = session.pollCache.get(waMessageId)
+                        // Lecture depuis la DB (survie aux redémarrages)
+                        const { getPoll } = await import('../db/PollStore.js')
+                        const pollData = await getPoll(waMessageId)
                         if (!pollData) continue
 
                         const { decryptPollVote } = await import('@whiskeysockets/baileys')
-                        const creatorJid   = pollData.creatorJid
-                        const pollEncKey   = pollData.messageSecret
-                        const from         = update.key.remoteJid ?? null
+                        const from = update.key.remoteJid ?? null
 
                         for (const pu of update.update.pollUpdates) {
                             try {
@@ -359,31 +352,24 @@ export class TenantManager extends EventEmitter {
                                 const decoded = decryptPollVote(
                                     { encPayload: vote.encPayload, encIv: vote.encIv },
                                     {
-                                        pollCreatorJid:  creatorJid,
+                                        pollCreatorJid:  pollData.creatorJid,
                                         pollMsgId:       waMessageId,
-                                        pollEncKey,
+                                        pollEncKey:      pollData.messageSecret,
                                         voterJid:        voterJid as string,
                                     }
                                 )
 
-                                // selectedOptions est un tableau de hashes SHA-256 des options votées
+                                // selectedOptions = tableau de hashes SHA-256 des options choisies
                                 // eslint-disable-next-line @typescript-eslint/no-explicit-any
                                 const selectedHashes: Buffer[] = (decoded as any).selectedOptions ?? []
                                 if (selectedHashes.length === 0) continue
 
-                                // Retrouver les textes votés par hash SHA-256
+                                // Retrouver les boutons correspondant aux hashes
                                 const { createHash } = await import('crypto')
-                                const selectedTexts = pollData.buttons
-                                    .filter(btn => {
-                                        const hash = createHash('sha256').update(btn.text).digest()
-                                        return selectedHashes.some(h => Buffer.isBuffer(h) && h.equals(hash))
-                                    })
-                                    .map(btn => btn.text)
-
-                                if (selectedTexts.length === 0) continue
-
-                                // Mapper texte → bouton original (id + text)
-                                const matchedButton = pollData.buttons.find(btn => selectedTexts.includes(btn.text))
+                                const matchedButton = pollData.buttons.find(btn => {
+                                    const hash = createHash('sha256').update(btn.text).digest()
+                                    return selectedHashes.some(h => Buffer.isBuffer(h) && h.equals(hash))
+                                })
                                 if (!matchedButton) continue
 
                                 const payload = {
@@ -398,7 +384,7 @@ export class TenantManager extends EventEmitter {
 
                                 logger.info(
                                     { component: 'TenantManager', tenantId, from: maskPhone(from ?? ''), buttonId: matchedButton.id, buttonText: matchedButton.text },
-                                    'Vote poll reçu (button.clicked)'
+                                    'Vote poll reçu → button.clicked'
                                 )
 
                                 this.emit('button_response', tenantId, payload)
@@ -825,18 +811,22 @@ export class TenantManager extends EventEmitter {
             },
         }) as { key?: { id?: string | null } } | undefined
 
-        // Stocker les données du poll pour pouvoir déchiffrer les votes ultérieurs
+        // Persister en DB pour déchiffrer les votes ultérieurs (même après redémarrage)
         const waMessageId = result?.key?.id
         if (waMessageId) {
-            const jidPart    = sock.user?.id ?? ''
-            const creatorJid = jidPart.split(':')[0] + '@s.whatsapp.net'
-            session.pollCache.set(waMessageId, {
-                buttons:       buttons.buttons.map(btn => ({ id: btn.id, text: btn.text })),
-                messageSecret,
+            const jidRaw     = sock.user?.id ?? ''
+            const creatorJid = jidRaw.split(':')[0] + '@s.whatsapp.net'
+
+            const { savePoll } = await import('../db/PollStore.js')
+            await savePoll({
+                waMessageId,
+                tenantId:      session.tenantId,
                 creatorJid,
+                messageSecret,
+                buttons:       buttons.buttons.map(btn => ({ id: btn.id, text: btn.text })),
+            }).catch(err => {
+                logger.warn({ component: 'TenantManager', tenantId: session.tenantId, err }, 'Impossible de persister le poll en DB')
             })
-            // Nettoyage automatique après 24h (les votes ne peuvent arriver que dans ce délai)
-            setTimeout(() => session.pollCache.delete(waMessageId), 24 * 60 * 60 * 1000)
         }
 
         return result

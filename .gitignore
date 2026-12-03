@@ -5,6 +5,9 @@
 .env.staging
 .env.*.local
 
+# Exception : .env.vps est un template versionné (pas de secrets dedans)
+!.env.vps
+
 # ─── Firebase Service Account (credentials sensibles) ────────────────────────
 *.json
 !package.json

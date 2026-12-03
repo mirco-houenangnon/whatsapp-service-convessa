@@ -487,16 +487,16 @@ export function sendRouter(tenantManager: TenantManager): Router {
                 mediaType: mediaPayload?.type ?? null,
             })
 
-            // Compteur uniquement pertinent pour les privilèges basés sur un
-            // quota de messages ('requests') — inoffensif dans les autres cas,
-            // mais on évite l'écriture DB inutile pour 'unlimited'/'duration'.
-            if (tenant.usageType === 'requests') {
-                await incrementMessagesSent(tenant.id)
-                // Notifier le tenant si son quota approche ou est expiré
-                await _checkAndNotifyQuota(tenantManager, tenant.id, tenant.phone)
-            }
+            // FIX BUG QUOTA: NE PLUS incrémenter ici (avant l'envoi).
+            // Le compteur sera incrémenté dans dispatchInBackground().then() — uniquement si l'envoi réussit.
+            // Cette section préalablement incrémentait AVANT l'envoi, causant :
+            //   1. Double comptage (ici + dans .then())
+            //   2. Quota consommé même sur échec
+            //
+            // Désormais, on vérifie/notifie le quota mais on ne l'incrémente PAS encore.
+            // L'incrémentation se fait dans dispatchInBackground().then() après confirmation Baileys.
 
-            // Vérifier aussi l'expiration pour les abonnements durée
+            // Vérifier l'expiration pour les abonnements durée (sans incrémenter)
             if (tenant.usageType === 'duration') {
                 await _checkAndNotifyQuota(tenantManager, tenant.id, tenant.phone)
             }

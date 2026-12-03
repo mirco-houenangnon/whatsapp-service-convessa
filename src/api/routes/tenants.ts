@@ -31,10 +31,21 @@ export function tenantsRouter(tenantManager: TenantManager): Router {
         }
 
         try {
-            // ── Règle : un utilisateur = une seule session WhatsApp ────────────
+            // ── Règle : un utilisateur = une seule session WhatsApp (peu importe la méthode de connexion) ──
             const existingForUser = await getTenantByUserUid(userUid)
             if (existingForUser) {
-                // Si la session est déjà connectée → erreur
+                // Compte révoqué → refus définitif, l'utilisateur doit contacter le support
+                if (existingForUser.status === 'revoked') {
+                    res.status(403).json({
+                        success: false,
+                        error: { code: 'SESSION_REVOKED', message: 'Votre session WhatsApp a été révoquée. Contactez le support.' },
+                        tenantId: existingForUser.id,
+                        status:   existingForUser.status,
+                    })
+                    return
+                }
+
+                // Compte déjà connecté → refus
                 if (existingForUser.status === 'connected') {
                     res.status(409).json({
                         success: false,
@@ -45,8 +56,7 @@ export function tenantsRouter(tenantManager: TenantManager): Router {
                     return
                 }
 
-                // Si la session est disconnected ou pending_qr → la réutiliser (relancer le QR)
-                // au lieu de créer un doublon
+                // Session existante (disconnected ou pending_qr) → la réutiliser, jamais créer un doublon
                 await updateTenantStatus(existingForUser.id, 'pending_qr')
                 tenantManager.createSession(existingForUser.id).catch((err) => {
                     logger.error({ component: 'API', tenantId: existingForUser.id, err }, 'Erreur relancement session tenant')

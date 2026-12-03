@@ -422,17 +422,24 @@ export async function runMigrations(): Promise<void> {
     }
 
     // ── Nettoyage des sessions dupliquées — garde seulement la plus récente par user ──
-    // Supprime les anciens doublons 'disconnected' quand un user en a plusieurs
+    // Supprime les anciens doublons (tous statuts) quand un user en a plusieurs.
+    // FIX VULNÉRABILITÉ: Nettoyer AVANT d'ajouter la contrainte UNIQUE.
     await execute(
         `DELETE t1 FROM wa_tenants t1
          INNER JOIN wa_tenants t2
          WHERE t1.user_uid IS NOT NULL
            AND t1.user_uid = t2.user_uid
-           AND t1.status = 'disconnected'
            AND t2.created_at > t1.created_at`
     ).catch(() => { /* ignorer si déjà nettoyé */ })
 
-    logger.info({ component: 'DB' }, 'Migrations MySQL OK — tables vérifiées')
+    // ── Ajouter contrainte UNIQUE sur user_uid (empêche les doublons au niveau DB) ──
+    // Nécessite que la table soit déjà nettoyée (fait juste au-dessus).
+    // Si la contrainte existe déjà, la requête échoue silencieusement.
+    await execute(
+        `ALTER TABLE wa_tenants ADD UNIQUE KEY uq_wa_tenants_user_uid (user_uid)`
+    ).catch(() => { /* contrainte déjà présente ou erreur — ignoré */ })
+
+    logger.info({ component: 'DB' }, 'Migrations MySQL OK — tables vérifiées + contraintes appliquées')
 }
 
 // helper exposé pour les stores

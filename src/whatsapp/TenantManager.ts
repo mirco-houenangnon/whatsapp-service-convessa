@@ -88,10 +88,14 @@ export class TenantManager extends EventEmitter {
     // /api/v1/send juste après un redéploiement/redémarrage.
     // _initSession() réutilise les credentials persistées (useDbAuthState) :
     // la reconnexion se fait silencieusement, sans générer de nouveau QR.
+    //
+    // FIX: Restaurer AUSSI les sessions 'disconnected' — elles ont peut-être été
+    // interrompues par un restart serveur pendant leur cycle de reconnexion.
 
     async restoreSessions(): Promise<void> {
         const tenants = await listTenants()
-        const toRestore = tenants.filter(t => t.status === 'connected')
+        // Restaurer 'connected' ET 'disconnected' (exclure seulement 'revoked' et 'pending_qr' sans creds)
+        const toRestore = tenants.filter(t => t.status === 'connected' || t.status === 'disconnected')
 
         if (toRestore.length === 0) {
             logger.info({ component: 'TenantManager' }, 'Aucune session tenant à restaurer')
@@ -100,13 +104,27 @@ export class TenantManager extends EventEmitter {
 
         logger.info(
             { component: 'TenantManager', count: toRestore.length },
-            'Restauration des sessions tenant connectées...'
+            'Restauration des sessions tenant (connected + disconnected)...'
         )
 
-        for (const tenant of toRestore) {
-            this._initSession(tenant.id, 0).catch((err) => {
-                logger.error({ component: 'TenantManager', tenantId: tenant.id, err }, 'Erreur restauration session tenant')
-            })
+        // Restaurer en parallèle mais avec await Promise.allSettled pour loguer les échecs
+        const results = await Promise.allSettled(
+            toRestore.map(tenant => this._initSession(tenant.id, 0))
+        )
+
+        const succeeded = results.filter(r => r.status === 'fulfilled').length
+        const failed    = results.filter(r => r.status === 'rejected').length
+
+        if (failed > 0) {
+            logger.warn(
+                { component: 'TenantManager', succeeded, failed },
+                `Restauration terminée : ${succeeded} OK, ${failed} échecs`
+            )
+        } else {
+            logger.info(
+                { component: 'TenantManager', count: succeeded },
+                `${succeeded} session(s) tenant restaurée(s) avec succès`
+            )
         }
     }
 

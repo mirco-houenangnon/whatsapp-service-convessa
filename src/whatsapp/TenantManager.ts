@@ -854,66 +854,114 @@ export class TenantManager extends EventEmitter {
         buttons:   ButtonsPayload,
         session:   TenantSession
     ): Promise<unknown> {
-        // Validation : au moins 1 bouton
         if (!buttons.buttons || buttons.buttons.length === 0) {
             throw new Error('Le message avec boutons doit contenir au moins 1 bouton')
         }
 
-        // ── Stratégie : interactiveMessage via @itsukichan/baileys ──────────
-        // Ce fork ajoute les wrappers binaires (biz/interactive/native_flow)
-        // que WhiskeySockets n'implémente pas, permettant d'envoyer de vrais
-        // boutons interactifs natifs WhatsApp (cta_copy, quick_reply, etc.)
-        // sans passer par l'API Business officielle.
+        // ── interactiveMessage natif WhatsApp ────────────────────────────────
+        // Nécessite :
+        //   1. proto.Message.InteractiveMessage.create() pour le contenu
+        //   2. generateWAMessageFromContent() pour l'enveloppe WAMessage
+        //   3. relayMessage() avec additionalNodes contenant le nœud biz
+        //      (sans ce nœud le message arrive corrompu "En attente de ce message")
         //
-        // Format des boutons supportés :
-        //   - { id: "copy_code", text: "Copier le code", copyCode: "123456" }
-        //     → bouton 📋 Copier qui copie "123456" dans le presse-papier
-        //   - { id: "not_me", text: "Je n'ai pas demandé" }
-        //     → bouton ↩ quick_reply standard
-        //
-        // Fallback poll si l'envoi interactif échoue.
-
-        const interactiveButtons = buttons.buttons.map(btn => {
-            if (btn.copyCode) {
-                return {
-                    name: 'cta_copy',
-                    buttonParamsJson: JSON.stringify({
-                        display_text: btn.text,
-                        copy_code:    btn.copyCode,
-                    }),
-                }
-            }
-            return {
-                name: 'quick_reply',
-                buttonParamsJson: JSON.stringify({
-                    display_text: btn.text,
-                    id:           btn.id,
-                }),
-            }
-        })
+        // Source : https://gist.github.com/Iucasmaia/7e9b39235e77dfaeb15f65d95b224090
 
         try {
-            // Utiliser @itsukichan/baileys pour l'envoi interactif
-            // On contourne le typage strict de WhiskeySockets avec relayMessage bas niveau
-            const { generateWAMessageFromContent, proto } = await import('@itsukichan/baileys') as any
+            const {
+                proto,
+                generateWAMessageFromContent,
+                isJidGroup,
+            } = await import('@whiskeysockets/baileys')
 
-            // Construire le message interactif natif
-            const content = {
-                interactiveMessage: {
-                    body:   { text: buttons.body },
-                    footer: { text: buttons.footer ?? '' },
-                    nativeFlowMessage: {
-                        buttons: interactiveButtons,
-                    },
-                },
-            }
-
-            const msg = await generateWAMessageFromContent(remoteJid, content, {
-                userJid: sock.user?.id,
+            // Construire les boutons natifs
+            const nativeFlowButtons = buttons.buttons.map(btn => {
+                if (btn.copyCode) {
+                    return proto.Message.InteractiveMessage.NativeFlowMessage.NativeFlowButton.create({
+                        name:            'cta_copy',
+                        buttonParamsJson: JSON.stringify({
+                            display_text: btn.text,
+                            copy_code:    btn.copyCode,
+                        }),
+                    })
+                }
+                return proto.Message.InteractiveMessage.NativeFlowMessage.NativeFlowButton.create({
+                    name:            'quick_reply',
+                    buttonParamsJson: JSON.stringify({
+                        display_text: btn.text,
+                        id:           btn.id,
+                    }),
+                })
             })
 
-            await sock.relayMessage(remoteJid, msg.message!, { messageId: msg.key.id! })
-            return msg
+            const interactiveMessage = proto.Message.InteractiveMessage.create({
+                body: proto.Message.InteractiveMessage.Body.create({
+                    text: buttons.body,
+                }),
+                footer: proto.Message.InteractiveMessage.Footer.create({
+                    text: buttons.footer ?? '',
+                }),
+                nativeFlowMessage: proto.Message.InteractiveMessage.NativeFlowMessage.create({
+                    buttons:          nativeFlowButtons,
+                    messageParamsJson: '{}',
+                    messageVersion:   1,
+                }),
+            })
+
+            const waMessage = generateWAMessageFromContent(
+                remoteJid,
+                { interactiveMessage },
+                { userJid: sock.user?.id ?? '' }
+            )
+
+            // ── Nœud biz requis — sans lui le message est corrompu ───────────
+            const PRIVACY_MODE_TS_OFFSET = 77980457
+            const privacyModeTs = (Math.floor(Date.now() / 1000) - PRIVACY_MODE_TS_OFFSET).toString()
+
+            const bizNode = {
+                tag:   'biz',
+                attrs: {
+                    actual_actors:   '2',
+                    host_storage:    '2',
+                    privacy_mode_ts: privacyModeTs,
+                },
+                content: [
+                    {
+                        tag:   'interactive',
+                        attrs: { type: 'native_flow', v: '1' },
+                        content: [
+                            {
+                                tag:   'native_flow',
+                                attrs: { v: '9', name: 'mixed' },
+                            },
+                        ],
+                    },
+                    {
+                        tag:   'quality_control',
+                        attrs: { source_type: 'third_party' },
+                    },
+                ],
+            }
+
+            const botNode = { tag: 'bot', attrs: { biz_bot: '1' }, content: undefined }
+
+            // Les groupes reçoivent uniquement bizNode ; les DM reçoivent botNode + bizNode
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            const additionalNodes: any[] = isJidGroup(remoteJid)
+                ? [bizNode]
+                : [botNode, bizNode]
+
+            await sock.relayMessage(remoteJid, waMessage.message!, {
+                messageId:       waMessage.key.id!,
+                additionalNodes,
+            })
+
+            logger.info(
+                { component: 'TenantManager', tenantId: session.tenantId, messageId: waMessage.key.id },
+                'interactiveMessage envoyé ✅'
+            )
+
+            return waMessage
 
         } catch (interactiveErr) {
             logger.warn(

@@ -326,38 +326,53 @@ export class WhatsAppManager extends EventEmitter {
         buttons:   import('../db/MessageQueue.js').ButtonsPayload
     ): Promise<unknown> {
         if (!this.sock) throw new Error('Socket non initialisé')
-
         if (!buttons.buttons || buttons.buttons.length === 0) {
             throw new Error('Le message avec boutons doit contenir au moins 1 bouton')
         }
 
-        const interactiveButtons = buttons.buttons.map(btn => {
-            if (btn.copyCode) {
-                return {
-                    name: 'cta_copy',
-                    buttonParamsJson: JSON.stringify({ display_text: btn.text, copy_code: btn.copyCode }),
-                }
-            }
-            return {
-                name: 'quick_reply',
-                buttonParamsJson: JSON.stringify({ display_text: btn.text, id: btn.id }),
-            }
-        })
-
         try {
-            const { generateWAMessageFromContent } = await import('@itsukichan/baileys') as any
-            const content = {
-                interactiveMessage: {
-                    body:   { text: buttons.body },
-                    footer: { text: buttons.footer ?? '' },
-                    nativeFlowMessage: { buttons: interactiveButtons },
-                },
+            const { proto, generateWAMessageFromContent, isJidGroup } = await import('@whiskeysockets/baileys')
+
+            const nativeFlowButtons = buttons.buttons.map(btn => {
+                if (btn.copyCode) {
+                    return proto.Message.InteractiveMessage.NativeFlowMessage.NativeFlowButton.create({
+                        name: 'cta_copy',
+                        buttonParamsJson: JSON.stringify({ display_text: btn.text, copy_code: btn.copyCode }),
+                    })
+                }
+                return proto.Message.InteractiveMessage.NativeFlowMessage.NativeFlowButton.create({
+                    name: 'quick_reply',
+                    buttonParamsJson: JSON.stringify({ display_text: btn.text, id: btn.id }),
+                })
+            })
+
+            const interactiveMessage = proto.Message.InteractiveMessage.create({
+                body:   proto.Message.InteractiveMessage.Body.create({ text: buttons.body }),
+                footer: proto.Message.InteractiveMessage.Footer.create({ text: buttons.footer ?? '' }),
+                nativeFlowMessage: proto.Message.InteractiveMessage.NativeFlowMessage.create({
+                    buttons: nativeFlowButtons, messageParamsJson: '{}', messageVersion: 1,
+                }),
+            })
+
+            const waMessage = generateWAMessageFromContent(remoteJid, { interactiveMessage }, { userJid: this.sock.user?.id ?? '' })
+
+            const PRIVACY_MODE_TS_OFFSET = 77980457
+            const privacyModeTs = (Math.floor(Date.now() / 1000) - PRIVACY_MODE_TS_OFFSET).toString()
+            const bizNode = {
+                tag: 'biz', attrs: { actual_actors: '2', host_storage: '2', privacy_mode_ts: privacyModeTs },
+                content: [
+                    { tag: 'interactive', attrs: { type: 'native_flow', v: '1' }, content: [{ tag: 'native_flow', attrs: { v: '9', name: 'mixed' } }] },
+                    { tag: 'quality_control', attrs: { source_type: 'third_party' } },
+                ],
             }
-            const msg = await generateWAMessageFromContent(remoteJid, content, { userJid: this.sock.user?.id })
-            await this.sock.relayMessage(remoteJid, msg.message!, { messageId: msg.key.id! })
-            return msg
+            const botNode = { tag: 'bot', attrs: { biz_bot: '1' }, content: undefined }
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            const additionalNodes: any[] = isJidGroup(remoteJid) ? [bizNode] : [botNode, bizNode]
+
+            await this.sock.relayMessage(remoteJid, waMessage.message!, { messageId: waMessage.key.id!, additionalNodes })
+            return waMessage
+
         } catch {
-            // Fallback poll
             const pollName = buttons.footer ? `${buttons.body}\n${buttons.footer}` : buttons.body
             return this.sock.sendMessage(remoteJid, {
                 poll: { name: pollName, values: buttons.buttons.map(btn => btn.text), selectableCount: 1 },

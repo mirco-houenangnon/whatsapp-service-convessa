@@ -22,7 +22,7 @@ import { EventEmitter } from 'events'
 import { logger, maskPhone }       from '../services/logger.js'
 import { generateApiKey }          from '../services/apiKeyService.js'
 import { resolveTenantPrivileges, ReferralCodeError } from '../services/tenantPrivileges.js'
-import { useDbAuthState }          from '../db/SessionStore.js'
+import { useDbAuthState, deleteSession } from '../db/SessionStore.js'
 import {
     getTenantById,
     getTenantByWhatsAppJid,
@@ -171,6 +171,9 @@ export class TenantManager extends EventEmitter {
                     logger.warn({ component: 'TenantManager', tenantId, code }, 'Session tenant fermée')
 
                     if (isLoggedOut) {
+                        // Supprimer les credentials corrompus en base pour éviter
+                        // la boucle infinie au prochain redémarrage (401 → retry → 401…)
+                        await deleteSession(tenantId).catch(() => {/* ignoré */})
                         await updateTenantStatus(tenantId, 'disconnected')
                         this.emit('disconnected', tenantId, 'session_revoked')
                         this.sessions.delete(tenantId)

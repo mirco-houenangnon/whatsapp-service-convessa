@@ -1,20 +1,22 @@
-# Messages interactifs avec boutons
+# Messages interactifs avec liste déroulante
 
-Les messages interactifs permettent d'ajouter des boutons cliquables à vos messages WhatsApp. Cette fonctionnalité est idéale pour :
-- 🔐 **Codes OTP** : avec boutons "Copier le code" et "Je n'ai pas demandé ce code"
+Les messages interactifs permettent d'afficher un **menu déroulant** à vos contacts WhatsApp. Cette fonctionnalité est idéale pour :
+- 🔐 **Codes OTP** : avec options "Copier le code" et "Je n'ai pas demandé ce code"
 - 📋 **Confirmations** : "Oui", "Non", "Plus tard"
 - 🎯 **Call-to-action** : "Voir l'offre", "Contacter le support", "En savoir plus"
 
+> **Note technique** : L'API Convessa utilise le type `listMessage` (menu déroulant WhatsApp) pour les messages interactifs. L'ancien format `buttonsMessage` (boutons en ligne) est bloqué par WhatsApp sur les comptes non-Business officiels depuis 2023 — il génère systématiquement une erreur "Invalid media type".
+
 ## 📋 Limitations WhatsApp
 
-WhatsApp impose les contraintes suivantes sur les messages avec boutons :
-- **Maximum 3 boutons** par message
-- Les boutons **ne peuvent pas être combinés avec des médias** (images, vidéos, documents)
-- Chaque bouton nécessite un **ID unique** et un **texte d'affichage**
+WhatsApp impose les contraintes suivantes sur les messages interactifs :
+- Les options **ne peuvent pas être combinées avec des médias** (images, vidéos, documents)
+- Chaque option nécessite un **ID unique** et un **texte d'affichage**
+- Maximum **10 options** par message (limite WhatsApp pour `listMessage`)
 
 ---
 
-## 🚀 Envoi d'un message avec boutons
+## 🚀 Envoi d'un message interactif
 
 ### Structure de la requête
 
@@ -29,23 +31,25 @@ X-Api-Key: pk_convessa_...
     "body": "Texte principal du message",
     "footer": "Texte de bas de page (optionnel)",
     "buttons": [
-      { "id": "btn_1", "text": "Bouton 1" },
-      { "id": "btn_2", "text": "Bouton 2" },
-      { "id": "btn_3", "text": "Bouton 3" }
+      { "id": "option_1", "text": "Option 1" },
+      { "id": "option_2", "text": "Option 2" },
+      { "id": "option_3", "text": "Option 3" }
     ]
   }
 }
 ```
 
+Le contact reçoit un message avec un bouton **"Voir les options"** qui ouvre un menu déroulant listant toutes les options disponibles.
+
 ### Champs
 
 | Champ | Type | Requis | Description |
 |-------|------|--------|-------------|
-| `buttons.body` | string | ✅ | Texte principal affiché au-dessus des boutons |
+| `buttons.body` | string | ✅ | Texte principal affiché au-dessus du menu |
 | `buttons.footer` | string | ❌ | Texte secondaire affiché en bas (optionnel) |
-| `buttons.buttons` | array | ✅ | Liste des boutons (1 à 3 max) |
-| `buttons.buttons[].id` | string | ✅ | Identifiant unique du bouton (pour tracking) |
-| `buttons.buttons[].text` | string | ✅ | Texte affiché sur le bouton |
+| `buttons.buttons` | array | ✅ | Liste des options (1 à 10 max) |
+| `buttons.buttons[].id` | string | ✅ | Identifiant unique de l'option (retourné dans le webhook) |
+| `buttons.buttons[].text` | string | ✅ | Texte affiché dans le menu |
 
 ---
 
@@ -54,17 +58,17 @@ X-Api-Key: pk_convessa_...
 Voici un exemple complet pour un code de vérification OTP :
 
 ```bash
-curl -X POST "https://api.convessa.dev/api/v1/send" \
+curl -X POST "https://convessa.epac-uac-optica-chapter.bj/api/v1/send" \
   -H "Content-Type: application/json" \
   -H "X-Api-Key: pk_convessa_..." \
   -d '{
     "to": "22960000000",
     "buttons": {
-      "body": "414377 est votre code de sécurité. Saisissez le code pour vérifier votre compte.",
+      "body": "Votre code UJAM est 414377. Valable 10 minutes.",
       "footer": "Ne partagez jamais ce code",
       "buttons": [
-        { "id": "copy_code", "text": "📋 Copier le code" },
-        { "id": "not_requested", "text": "🚫 Je n'\''ai pas demandé de code" }
+        { "id": "copy_code", "text": "Copier le code" },
+        { "id": "not_me", "text": "Pas ma demande" }
       ]
     }
   }'
@@ -75,13 +79,22 @@ curl -X POST "https://api.convessa.dev/api/v1/send" \
 Le destinataire reçoit :
 
 ```
-414377 est votre code de sécurité.
-Saisissez le code pour vérifier votre compte.
+Votre code UJAM est 414377. Valable 10 minutes.
 
-[📋 Copier le code]
-[🚫 Je n'ai pas demandé de code]
+[ Voir les options ▼ ]
 
 Ne partagez jamais ce code
+```
+
+En appuyant sur "Voir les options" :
+
+```
+  ┌────────────────────────┐
+  │  Options               │
+  │                        │
+  │  ○  Copier le code     │
+  │  ○  Pas ma demande     │
+  └────────────────────────┘
 ```
 
 ---
@@ -91,29 +104,33 @@ Ne partagez jamais ce code
 ```javascript
 const axios = require('axios');
 
-async function sendConfirmationButton(phone, actionName) {
-  const response = await axios.post('https://api.convessa.dev/api/v1/send', {
-    to: phone,
-    buttons: {
-      body: `Voulez-vous confirmer : ${actionName} ?`,
-      buttons: [
-        { id: 'confirm_yes', text: '✅ Oui' },
-        { id: 'confirm_no', text: '❌ Non' },
-        { id: 'confirm_later', text: '⏰ Plus tard' }
-      ]
+async function sendConfirmation(phone, actionName) {
+  const response = await axios.post(
+    'https://convessa.epac-uac-optica-chapter.bj/api/v1/send',
+    {
+      to: phone,
+      buttons: {
+        body: `Voulez-vous confirmer : ${actionName} ?`,
+        buttons: [
+          { id: 'confirm_yes',   text: 'Oui, confirmer' },
+          { id: 'confirm_no',    text: 'Non, annuler' },
+          { id: 'confirm_later', text: 'Plus tard' }
+        ]
+      }
+    },
+    {
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Api-Key': 'pk_convessa_...'
+      }
     }
-  }, {
-    headers: {
-      'Content-Type': 'application/json',
-      'X-Api-Key': 'pk_convessa_...'
-    }
-  });
+  );
 
   return response.data;
 }
 
 // Utilisation
-await sendConfirmationButton('22960000000', 'suppression de votre compte');
+await sendConfirmation('22960000000', 'suppression de votre compte');
 ```
 
 ---
@@ -124,7 +141,7 @@ await sendConfirmationButton('22960000000', 'suppression de votre compte');
 import requests
 
 def send_notification_with_actions(phone, title, message):
-    url = "https://api.convessa.dev/api/v1/send"
+    url = "https://convessa.epac-uac-optica-chapter.bj/api/v1/send"
     headers = {
         "Content-Type": "application/json",
         "X-Api-Key": "pk_convessa_..."
@@ -135,8 +152,8 @@ def send_notification_with_actions(phone, title, message):
             "body": f"📢 {title}\n\n{message}",
             "footer": "Notification système",
             "buttons": [
-                {"id": "view_details", "text": "👁️ Voir les détails"},
-                {"id": "dismiss", "text": "✖️ Ignorer"}
+                {"id": "view_details", "text": "Voir les détails"},
+                {"id": "dismiss",      "text": "Ignorer"}
             ]
         }
     }
@@ -164,20 +181,19 @@ L'API effectue les validations suivantes :
 | `buttons.body` absent ou vide | `'buttons.body' est requis` |
 | `buttons.buttons` n'est pas un tableau | `'buttons.buttons' doit être un tableau` |
 | Tableau vide | `doit contenir au moins 1 bouton` |
-| Plus de 3 boutons | `WhatsApp n'autorise que 3 boutons maximum` |
-| Bouton sans `id` | `Le bouton [X] nécessite un 'id' unique` |
-| Bouton sans `text` | `Le bouton [X] nécessite un 'text'` |
-| Boutons + média | `Les boutons ne peuvent pas être combinés avec des médias` |
+| Option sans `id` | `Le bouton [X] nécessite un 'id' unique` |
+| Option sans `text` | `Le bouton [X] nécessite un 'text'` |
+| Options + média | `Les boutons ne peuvent pas être combinés avec des médias` |
 
 ---
 
 ## 🔄 Gestion des réponses utilisateur
 
-Lorsqu'un utilisateur clique sur un bouton, vous recevez la réponse via :
+Lorsqu'un utilisateur sélectionne une option dans le menu, vous recevez la réponse via :
 
 ### 1. **Webhook** (recommandé)
 
-Configurez votre webhook dans votre dashboard. Vous recevrez automatiquement une notification POST à chaque clic sur un bouton :
+Configurez votre webhook dans votre dashboard. Vous recevrez automatiquement une notification POST à chaque sélection :
 
 ```json
 {
@@ -185,11 +201,13 @@ Configurez votre webhook dans votre dashboard. Vous recevrez automatiquement une
   "tenantId": "uuid-du-tenant",
   "from": "22960000000@s.whatsapp.net",
   "buttonId": "copy_code",
-  "buttonText": "📋 Copier le code",
+  "buttonText": "Copier le code",
   "timestamp": "2024-12-03T10:30:00.000Z",
   "messageId": "3EB0C7..."
 }
 ```
+
+Le champ `buttonId` contient l'`id` que vous avez défini dans votre requête.
 
 #### Exemple de handler webhook (Node.js/Express)
 
@@ -198,14 +216,12 @@ app.post('/webhook/whatsapp', (req, res) => {
   const { event, from, buttonId, buttonText } = req.body;
   
   if (event === 'button.clicked') {
-    console.log(`Bouton cliqué : ${buttonId} par ${from}`);
-    console.log(`Texte du bouton : ${buttonText}`);
+    console.log(`Option sélectionnée : ${buttonId} par ${from}`);
     
-    // Votre logique métier ici
     if (buttonId === 'copy_code') {
-      // L'utilisateur a copié le code OTP
-      console.log('Code OTP copié - pas d\'action nécessaire');
-    } else if (buttonId === 'not_requested') {
+      // L'utilisateur a copié le code OTP — pas d'action côté serveur nécessaire
+      console.log('Code copié par l\'utilisateur');
+    } else if (buttonId === 'not_me') {
       // Alerte de sécurité !
       handleSecurityAlert(from);
     }
@@ -216,11 +232,9 @@ app.post('/webhook/whatsapp', (req, res) => {
 });
 
 function handleSecurityAlert(phone) {
+  console.error(`Alerte sécurité : OTP non demandé par ${phone}`);
   // Marquer le compte, envoyer une notif admin, etc.
-  console.error(`⚠️ Alerte sécurité : OTP non demandé par ${phone}`);
-  
-  // Envoyer un message de confirmation à l'utilisateur
-  sendMessage(phone, "🔒 Votre compte a été sécurisé. Si ce n'était pas vous, contactez le support immédiatement.");
+  sendMessage(phone, "Votre compte a été sécurisé. Si ce n'était pas vous, contactez le support immédiatement.");
 }
 ```
 
@@ -236,12 +250,9 @@ def whatsapp_webhook():
     data = request.json
     
     if data['event'] == 'button.clicked':
-        button_id = data['buttonId']
+        button_id   = data['buttonId']
         from_number = data['from']
         
-        print(f"Bouton {button_id} cliqué par {from_number}")
-        
-        # Router selon le bouton
         if button_id == 'confirm_yes':
             process_confirmation(from_number, confirmed=True)
         elif button_id == 'confirm_no':
@@ -250,47 +261,24 @@ def whatsapp_webhook():
             handle_security_alert(from_number)
     
     return jsonify({"status": "ok"}), 200
-
-def process_confirmation(phone, confirmed):
-    if confirmed:
-        # Logique de confirmation
-        print(f"✅ Action confirmée par {phone}")
-    else:
-        # Logique d'annulation
-        print(f"❌ Action annulée par {phone}")
 ```
 
 ### 2. **Socket.io** (temps réel)
 
-Pour les applications nécessitant des réponses en temps réel :
-
 ```javascript
 const io = require('socket.io-client');
 
-const socket = io('wss://api.convessa.dev', {
+const socket = io('wss://convessa.epac-uac-optica-chapter.bj', {
   auth: { apiKey: 'pk_convessa_...' }
 });
 
-socket.on('connect', () => {
-  console.log('✅ Connecté au serveur Socket.io');
-});
-
 socket.on('button_response', (data) => {
-  console.log('Bouton cliqué !', {
-    from: data.from,
-    buttonId: data.buttonId,
+  console.log('Option sélectionnée !', {
+    from:       data.from,
+    buttonId:   data.buttonId,
     buttonText: data.buttonText,
-    timestamp: data.timestamp
+    timestamp:  data.timestamp
   });
-  
-  // Traiter la réponse en temps réel
-  if (data.buttonId === 'copy_code') {
-    updateUI('Code copié par l\'utilisateur');
-  }
-});
-
-socket.on('disconnect', () => {
-  console.log('⚠️ Déconnecté du serveur');
 });
 ```
 
@@ -298,33 +286,17 @@ socket.on('disconnect', () => {
 
 | Champ | Type | Description |
 |-------|------|-------------|
-| `event` | string | Toujours `"button.clicked"` pour un clic sur bouton |
+| `event` | string | Toujours `"button.clicked"` |
 | `tenantId` | string | ID de votre session (UUID) |
 | `from` | string | Numéro WhatsApp de l'utilisateur (format JID) |
-| `buttonId` | string | ID unique du bouton cliqué (celui que vous avez défini) |
-| `buttonText` | string | Texte affiché sur le bouton |
-| `timestamp` | string | ISO 8601 timestamp du clic |
+| `buttonId` | string | ID de l'option sélectionnée (celui que vous avez défini) |
+| `buttonText` | string | Texte de l'option sélectionnée |
+| `timestamp` | string | ISO 8601 timestamp de la sélection |
 | `messageId` | string \| null | ID du message WhatsApp source |
 
 ---
 
 ## 📊 Cas d'usage avancés
-
-### Message de parrainage
-
-```json
-{
-  "to": "22960000000",
-  "buttons": {
-    "body": "🎉 Parrainez un ami et gagnez 500 FCFA de crédit !",
-    "footer": "Offre valable jusqu'au 31/12/2024",
-    "buttons": [
-      { "id": "share_code", "text": "📤 Partager mon code" },
-      { "id": "view_terms", "text": "📋 Voir les conditions" }
-    ]
-  }
-}
-```
 
 ### Enquête de satisfaction
 
@@ -334,9 +306,9 @@ socket.on('disconnect', () => {
   "buttons": {
     "body": "Comment évaluez-vous notre service ?",
     "buttons": [
-      { "id": "rating_good", "text": "😊 Très satisfait" },
-      { "id": "rating_neutral", "text": "😐 Neutre" },
-      { "id": "rating_bad", "text": "😞 Insatisfait" }
+      { "id": "rating_good",    "text": "Très satisfait" },
+      { "id": "rating_neutral", "text": "Neutre" },
+      { "id": "rating_bad",     "text": "Insatisfait" }
     ]
   }
 }
@@ -351,9 +323,25 @@ socket.on('disconnect', () => {
     "body": "Bonjour ! Comment puis-je vous aider aujourd'hui ?",
     "footer": "Support client Convessa",
     "buttons": [
-      { "id": "tech_support", "text": "🔧 Support technique" },
-      { "id": "billing", "text": "💳 Facturation" },
-      { "id": "other", "text": "💬 Autre question" }
+      { "id": "tech_support", "text": "Support technique" },
+      { "id": "billing",      "text": "Facturation" },
+      { "id": "other",        "text": "Autre question" }
+    ]
+  }
+}
+```
+
+### Message de parrainage
+
+```json
+{
+  "to": "22960000000",
+  "buttons": {
+    "body": "Parrainez un ami et gagnez 500 FCFA de crédit !",
+    "footer": "Offre valable jusqu'au 31/12/2024",
+    "buttons": [
+      { "id": "share_code", "text": "Partager mon code" },
+      { "id": "view_terms", "text": "Voir les conditions" }
     ]
   }
 }
@@ -371,19 +359,18 @@ socket.on('disconnect', () => {
 │   Backend   │─────────>│     API      │─────────>│ Destinataire │
 └─────────────┘          └──────────────┘          └──────────────┘
        ↑                                                    │
-       │                                                    │
        │                 ┌──────────────┐                  │
        └─────────────────│   Webhook    │<─────────────────┘
-         Reçoit réponse  │   Handler    │   Click bouton
+         Reçoit réponse  │   Handler    │   Sélection d'option
                          └──────────────┘
 ```
 
 ### Exemple complet : Workflow OTP
 
 ```javascript
-// 1. Générer et envoyer le code OTP
+// 1. Envoyer le code OTP avec menu interactif
 async function sendOTP(phone, code) {
-  const response = await fetch('https://api.convessa.dev/api/v1/send', {
+  const response = await fetch('https://convessa.epac-uac-optica-chapter.bj/api/v1/send', {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
@@ -392,11 +379,11 @@ async function sendOTP(phone, code) {
     body: JSON.stringify({
       to: phone,
       buttons: {
-        body: `${code} est votre code de sécurité. Saisissez le code pour vérifier votre compte.`,
-        footer: "Code valable 5 minutes",
+        body: `Votre code de sécurité est *${code}*. Valable 10 minutes.`,
+        footer: "Ne partagez jamais ce code",
         buttons: [
-          { id: 'copy_code', text: '📋 Copier le code' },
-          { id: 'not_me', text: "🚫 Ce n'est pas moi" }
+          { id: 'copy_code', text: 'Copier le code' },
+          { id: 'not_me',    text: "Ce n'est pas moi" }
         ]
       }
     })
@@ -407,16 +394,12 @@ async function sendOTP(phone, code) {
 
 // 2. Gérer la réponse webhook
 app.post('/webhook/whatsapp', (req, res) => {
-  const { event, from, buttonResponse } = req.body;
+  const { event, from, buttonId } = req.body;
   
-  if (event === 'message.received' && buttonResponse) {
-    if (buttonResponse.buttonId === 'not_me') {
-      // Alerte de sécurité
-      securityAlert(from, 'Tentative OTP non autorisée');
-      
-      // Envoyer message de confirmation
-      sendMessage(from, "🔒 Votre compte a été sécurisé. Contactez le support si nécessaire.");
-    }
+  if (event === 'button.clicked' && buttonId === 'not_me') {
+    // Alerte de sécurité
+    securityAlert(from, 'Tentative OTP non autorisée');
+    sendMessage(from, "Votre compte a été sécurisé. Contactez le support si nécessaire.");
   }
   
   res.status(200).send('OK');
@@ -427,9 +410,13 @@ app.post('/webhook/whatsapp', (req, res) => {
 
 ## ❓ FAQ
 
-### Puis-je combiner boutons et images ?
+### Pourquoi les boutons s'affichent-ils comme un menu déroulant et non des boutons en ligne ?
 
-Non, WhatsApp ne permet pas de combiner des boutons avec des médias. Si vous envoyez `buttons` et `media` dans la même requête, vous recevrez l'erreur :
+WhatsApp a désactivé le format `buttonsMessage` (boutons en ligne) pour les comptes non-Business officiels. Convessa utilise à la place le `listMessage` (menu déroulant), qui fonctionne de façon fiable sur tous les clients WhatsApp. L'interface est différente mais le fonctionnement est identique : le contact sélectionne une option et vous recevez son choix via webhook.
+
+### Puis-je combiner options et images ?
+
+Non, WhatsApp ne permet pas de combiner des messages interactifs avec des médias. Si vous envoyez `buttons` et `media` dans la même requête, vous recevrez l'erreur :
 ```json
 {
   "error": {
@@ -439,89 +426,13 @@ Non, WhatsApp ne permet pas de combiner des boutons avec des médias. Si vous en
 }
 ```
 
-### Que se passe-t-il si j'envoie plus de 3 boutons ?
+### Les options fonctionnent-elles dans les groupes ?
 
-Vous recevrez une erreur de validation :
-```json
-{
-  "error": {
-    "code": "VALIDATION_ERROR",
-    "message": "WhatsApp n'autorise que 3 boutons maximum par message"
-  }
-}
-```
+Oui, vous pouvez envoyer des messages interactifs dans les groupes WhatsApp. Chaque membre peut sélectionner individuellement une option. Le webhook indique le numéro de la personne qui a répondu via le champ `from`.
 
-### Les boutons fonctionnent-ils dans les groupes ?
+### Les options expirent-elles ?
 
-Oui, vous pouvez envoyer des messages avec boutons dans les groupes WhatsApp. Chaque membre peut cliquer individuellement sur les boutons.
-
-### Comment tracker quelle personne a cliqué dans un groupe ?
-
-Le webhook vous indique le numéro de la personne qui a cliqué :
-```json
-{
-  "event": "button.clicked",
-  "from": "22960000000@s.whatsapp.net",
-  "buttonId": "confirm_yes",
-  "buttonText": "✅ Oui",
-  "timestamp": "2024-12-03T10:30:00.000Z"
-}
-```
-
-Le champ `from` contient le JID WhatsApp complet de l'utilisateur. Pour extraire juste le numéro :
-
-```javascript
-function extractPhone(jid) {
-  // Format: "22960000000@s.whatsapp.net" ou "22960000000:19@s.whatsapp.net"
-  return jid.split('@')[0].split(':')[0];
-}
-
-// Utilisation
-app.post('/webhook/whatsapp', (req, res) => {
-  const phone = extractPhone(req.body.from);
-  console.log('Numéro qui a cliqué :', phone); // "22960000000"
-  res.status(200).send('OK');
-});
-```
-
-### Les boutons expirent-ils après un certain temps ?
-
-Non, les boutons restent cliquables indéfiniment dans WhatsApp. Si vous voulez "désactiver" une action après un délai, gérez cela côté serveur :
-
-```javascript
-// Stocker les OTP avec expiration (exemple avec Redis)
-const otpStore = new Map(); // ou Redis
-
-function sendOTP(phone, code) {
-  // Sauvegarder avec expiration 5 minutes
-  otpStore.set(code, {
-    phone,
-    createdAt: Date.now(),
-    valid: true
-  });
-  
-  // Envoyer le message avec boutons
-  sendButtonMessage(phone, code);
-  
-  // Invalider après 5 minutes
-  setTimeout(() => {
-    const otp = otpStore.get(code);
-    if (otp) otp.valid = false;
-  }, 5 * 60 * 1000);
-}
-
-// Webhook handler
-app.post('/webhook/whatsapp', (req, res) => {
-  if (req.body.buttonId === 'copy_code') {
-    const otp = otpStore.get(extractedCode);
-    
-    if (!otp || !otp.valid) {
-      sendMessage(req.body.from, "⚠️ Ce code a expiré. Demandez-en un nouveau.");
-    }
-  }
-  res.status(200).send('OK');
-});
-```
+Non, les options restent sélectionnables indéfiniment dans WhatsApp. Si vous voulez "désactiver" une action après un délai, gérez cela côté serveur en vérifiant l'heure de réception dans votre webhook.
 
 ---
 
@@ -530,8 +441,7 @@ app.post('/webhook/whatsapp', (req, res) => {
 - [Référence API complète](08-reference-api.md)
 - [Configuration des webhooks](10-integration-avancee.md)
 - [Gestion des erreurs](09-erreurs-et-limites.md)
-- [Socket.io en temps réel](10-integration-avancee.md#socketio)
 
 ---
 
-**💡 Besoin d'aide ?** Contactez notre support depuis [convessa.dev/contact](https://convessa.dev/contact)
+**💡 Besoin d'aide ?** Contactez notre support depuis votre dashboard Convessa.

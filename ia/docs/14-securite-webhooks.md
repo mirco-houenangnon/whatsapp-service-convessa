@@ -287,7 +287,7 @@ app.post('/webhooks/convessa', (req, res) => {
 
 | Événement | Description |
 |-----------|-------------|
-| `button.clicked` | Un utilisateur a cliqué sur un bouton interactif |
+| `button.clicked` | Un utilisateur a sélectionné une option dans le menu interactif |
 | `message.sent` | Un message a été envoyé avec succès |
 | `message.failed` | L'envoi d'un message a échoué |
 | `tenant.connected` | Votre session WhatsApp est connectée |
@@ -370,7 +370,7 @@ app.post('/webhooks/convessa', (req, res) => {
 
 ## 📚 Ressources complémentaires
 
-- [Messages interactifs avec boutons](13-messages-interactifs.md)
+- [Messages interactifs avec liste déroulante](13-messages-interactifs.md)
 - [Référence API complète](08-reference-api.md)
 - [Intégration avancée](10-integration-avancee.md)
 

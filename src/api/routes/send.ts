@@ -46,7 +46,7 @@ import {
 import { getTenantGroupById }  from '../../db/GroupStore.js'
 import { incrementMessagesSent } from '../../db/TenantStore.js'
 import { isTenantSendingAllowed } from '../../services/tenantPrivileges.js'
-import type { MediaPayload, MediaType } from '../../db/MessageQueue.js'
+import type { MediaPayload, MediaType, ButtonsPayload, ButtonItem } from '../../db/MessageQueue.js'
 
 const PHONE_REGEX        = /^[+\d\s\-().]+$/
 const VALID_MEDIA_TYPES: MediaType[] = ['image', 'video', 'audio', 'document']
@@ -197,9 +197,10 @@ export function sendRouter(tenantManager: TenantManager): Router {
         remoteJid: string,
         text:      string | null,
         media:     MediaPayload | undefined,
+        buttons:   ButtonsPayload | undefined,
         webhookUrl: string | null,
     ): void {
-        tenantManager.sendMessageAsTenant(tenantId, remoteJid, text, media)
+        tenantManager.sendMessageAsTenant(tenantId, remoteJid, text, media, buttons)
             .then(async ({ waMessageId }) => {
                 await markMessageSent(messageId, waMessageId)
                 // Incrémenter le compteur + vérifier/notifier le quota
@@ -227,16 +228,27 @@ export function sendRouter(tenantManager: TenantManager): Router {
 
     function notifyWebhook(url: string | null, payload: unknown): void {
         if (!url) return
-        import('https').then(({ request }) => {
+        import('https').then(async ({ request }) => {
             try {
-                const body   = JSON.stringify(payload)
+                const body = JSON.stringify(payload)
+                
+                // Signer le payload pour que le tenant puisse vérifier l'authenticité
+                const { signWebhookPayload } = await import('../../services/webhookSigner.js')
+                const signature = signWebhookPayload(payload)
+                
                 const urlObj = new URL(url)
                 const req = request({
                     hostname: urlObj.hostname,
                     port:     urlObj.port || (urlObj.protocol === 'https:' ? 443 : 80),
                     path:     urlObj.pathname + urlObj.search,
                     method:   'POST',
-                    headers:  { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(body) },
+                    headers:  { 
+                        'Content-Type':          'application/json', 
+                        'Content-Length':        Buffer.byteLength(body),
+                        'User-Agent':            'Convessa-Webhook/2.0',
+                        'X-Convessa-Signature':  signature,
+                        'X-Convessa-Delivery':   Date.now().toString(),
+                    },
                     timeout:  10_000,
                 }, () => { /* réponse ignorée — fire and forget */ })
                 req.on('error', (err) => logger.warn({ component: 'SendRoute', url, err }, 'Erreur webhook message'))
@@ -253,6 +265,7 @@ export function sendRouter(tenantManager: TenantManager): Router {
             to?:      unknown
             message?: unknown
             media?:   unknown
+            buttons?: unknown
         }
 
         // ── Validation de 'to' — contact, tableau de contacts, ou groupId ───────
@@ -365,8 +378,75 @@ export function sendRouter(tenantManager: TenantManager): Router {
             }
         }
 
-        if (!messageTrimmed && !mediaPayload) {
-            res.status(400).json({ success: false, error: { code: 'VALIDATION_ERROR', message: "La requête doit contenir au moins 'message' ou 'media'" } })
+        // ── Validation des boutons ────────────────────────────────────────────
+        let buttonsPayload: ButtonsPayload | undefined
+
+        if (body.buttons !== undefined && body.buttons !== null) {
+            if (typeof body.buttons !== 'object' || Array.isArray(body.buttons)) {
+                res.status(400).json({ success: false, error: { code: 'VALIDATION_ERROR', message: "'buttons' doit être un objet" } })
+                return
+            }
+
+            const btn = body.buttons as Record<string, unknown>
+
+            if (!btn['body'] || typeof btn['body'] !== 'string' || (btn['body'] as string).trim().length === 0) {
+                res.status(400).json({ success: false, error: { code: 'VALIDATION_ERROR', message: "'buttons.body' est requis (texte principal du message)" } })
+                return
+            }
+
+            if (btn['footer'] !== undefined && typeof btn['footer'] !== 'string') {
+                res.status(400).json({ success: false, error: { code: 'VALIDATION_ERROR', message: "'buttons.footer' doit être une chaîne de caractères" } })
+                return
+            }
+
+            if (!btn['buttons'] || !Array.isArray(btn['buttons']) || (btn['buttons'] as unknown[]).length === 0) {
+                res.status(400).json({ success: false, error: { code: 'VALIDATION_ERROR', message: "'buttons.buttons' doit être un tableau d'au moins 1 bouton" } })
+                return
+            }
+
+            const btns = btn['buttons'] as unknown[]
+            if (btns.length > 3) {
+                res.status(400).json({ success: false, error: { code: 'VALIDATION_ERROR', message: "WhatsApp n'autorise que 3 boutons maximum par message" } })
+                return
+            }
+
+            const validatedButtons: ButtonItem[] = []
+            for (let i = 0; i < btns.length; i++) {
+                const b = btns[i]
+                if (!b || typeof b !== 'object' || Array.isArray(b)) {
+                    res.status(400).json({ success: false, error: { code: 'VALIDATION_ERROR', message: `Le bouton [${i}] doit être un objet` } })
+                    return
+                }
+                const item = b as Record<string, unknown>
+                if (!item['id'] || typeof item['id'] !== 'string' || (item['id'] as string).trim().length === 0) {
+                    res.status(400).json({ success: false, error: { code: 'VALIDATION_ERROR', message: `Le bouton [${i}] nécessite un 'id' unique (non vide)` } })
+                    return
+                }
+                if (!item['text'] || typeof item['text'] !== 'string' || (item['text'] as string).trim().length === 0) {
+                    res.status(400).json({ success: false, error: { code: 'VALIDATION_ERROR', message: `Le bouton [${i}] nécessite un 'text' (non vide)` } })
+                    return
+                }
+                validatedButtons.push({ id: (item['id'] as string).trim(), text: (item['text'] as string).trim() })
+            }
+
+            buttonsPayload = {
+                body:    (btn['body'] as string).trim(),
+                footer:  btn['footer'] ? (btn['footer'] as string).trim() : undefined,
+                buttons: validatedButtons,
+            }
+        }
+
+        // ── Incompatibilité buttons/media/message ─────────────────────────────
+        // Les boutons ne peuvent pas être combinés avec des médias (limitation WhatsApp).
+        // Si des boutons sont présents, le texte est dans buttons.body — message est ignoré.
+        if (buttonsPayload) {
+            if (mediaPayload) {
+                res.status(400).json({ success: false, error: { code: 'VALIDATION_ERROR', message: "Les boutons ne peuvent pas être combinés avec des médias" } })
+                return
+            }
+            // Ignorer `message` si présent — le texte est dans buttons.body
+        } else if (!messageTrimmed && !mediaPayload) {
+            res.status(400).json({ success: false, error: { code: 'VALIDATION_ERROR', message: "La requête doit contenir au moins 'message', 'media' ou 'buttons'" } })
             return
         }
 
@@ -421,12 +501,12 @@ export function sendRouter(tenantManager: TenantManager): Router {
                 await _checkAndNotifyQuota(tenantManager, tenant.id, tenant.phone)
             }
 
-            dispatchInBackground(messageId, tenant.id, tenant.phone, jid, messageTrimmed ?? null, mediaPayload, tenant.webhookUrl)
+            dispatchInBackground(messageId, tenant.id, tenant.phone, jid, messageTrimmed ?? null, mediaPayload, buttonsPayload, tenant.webhookUrl)
             results.push({ to: jid, messageId, toType })
         }
 
         logger.info(
-            { component: 'SendRoute', tenantId: tenant.id, from: maskPhone(tenant.phone), count: results.length, hasMedia: !!mediaPayload },
+            { component: 'SendRoute', tenantId: tenant.id, from: maskPhone(tenant.phone), count: results.length, hasMedia: !!mediaPayload, hasButtons: !!buttonsPayload },
             'Message(s) tenant accepté(s) — envoi en cours'
         )
 

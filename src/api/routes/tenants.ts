@@ -222,6 +222,72 @@ export function tenantsRouter(tenantManager: TenantManager): Router {
         }
     })
 
+    // ── PATCH /api/v1/tenants/me — mettre à jour MA config (webhook, nom) ──────
+    router.patch('/tenants/me', rateLimit, requireFirebaseAuth, async (req, res) => {
+        const tenant = await getTenantByUserUid(req.firebaseUser!.uid)
+
+        if (!tenant) {
+            res.status(404).json({ success: false, error: { code: 'TENANT_NOT_FOUND', message: 'Aucune session WhatsApp liée à ce compte' } })
+            return
+        }
+
+        const { webhookUrl, name } = req.body as {
+            webhookUrl?: unknown
+            name?: unknown
+        }
+
+        try {
+            const { updateTenantWebhook, updateTenantName } = await import('../../db/TenantStore.js')
+
+            if (webhookUrl !== undefined) {
+                if (webhookUrl !== null && typeof webhookUrl !== 'string') {
+                    res.status(400).json({ success: false, error: { code: 'VALIDATION_ERROR', message: "'webhookUrl' doit être une chaîne de caractères ou null" } })
+                    return
+                }
+                const url = typeof webhookUrl === 'string' ? webhookUrl.trim() : null
+
+                // Validation basique URL
+                if (url) {
+                    try {
+                        const parsed = new URL(url)
+                        if (!['http:', 'https:'].includes(parsed.protocol)) {
+                            res.status(400).json({ success: false, error: { code: 'VALIDATION_ERROR', message: "L'URL du webhook doit commencer par http:// ou https://" } })
+                            return
+                        }
+                    } catch {
+                        res.status(400).json({ success: false, error: { code: 'VALIDATION_ERROR', message: 'URL de webhook invalide' } })
+                        return
+                    }
+                }
+
+                await updateTenantWebhook(tenant.id, url)
+                logger.info({ component: 'API', tenantId: tenant.id, webhookUrl: url ? '***' : null }, 'Webhook tenant mis à jour')
+            }
+
+            if (name !== undefined) {
+                if (name !== null && typeof name !== 'string') {
+                    res.status(400).json({ success: false, error: { code: 'VALIDATION_ERROR', message: "'name' doit être une chaîne de caractères ou null" } })
+                    return
+                }
+                const trimmedName = typeof name === 'string' ? name.trim() : null
+                await updateTenantName(tenant.id, trimmedName)
+                logger.info({ component: 'API', tenantId: tenant.id }, 'Nom tenant mis à jour')
+            }
+
+            res.json({
+                success: true,
+                message: 'Configuration mise à jour',
+                updated: {
+                    ...(webhookUrl !== undefined ? { webhookConfigured: !!webhookUrl } : {}),
+                    ...(name !== undefined ? { name: typeof name === 'string' ? name.trim() : null } : {}),
+                },
+            })
+        } catch (err) {
+            logger.error({ component: 'API', err }, 'Erreur mise à jour config tenant')
+            res.status(500).json({ success: false, error: { code: 'INTERNAL_ERROR', message: 'Erreur lors de la mise à jour' } })
+        }
+    })
+
     // ── GET /api/v1/tenants/me/api-key — MA clé API complète ───────────────────
     router.get('/tenants/me/api-key', requireFirebaseAuth, async (req, res) => {
         const tenant = await getTenantByUserUid(req.firebaseUser!.uid)

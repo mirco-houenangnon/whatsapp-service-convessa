@@ -34,7 +34,7 @@ import {
 } from '../db/TenantStore.js'
 import { getFreePlan }             from '../db/SubscriptionPlanStore.js'
 import { WhatsAppManager }         from './WhatsAppManager.js'
-import type { MediaPayload }       from '../db/MessageQueue.js'
+import type { MediaPayload, ButtonsPayload } from '../db/MessageQueue.js'
 import { config }                  from '../config.js'
 
 const RECONNECT_DELAYS = [1_000, 2_000, 4_000, 8_000, 16_000, 30_000] as const
@@ -227,6 +227,60 @@ export class TenantManager extends EventEmitter {
 
             sock.ev.on('creds.update', saveCreds)
 
+            // ── Messages entrants — capture des réponses aux boutons ────────────
+            sock.ev.on('messages.upsert', async (m) => {
+                if (m.type !== 'notify') return
+                
+                for (const msg of m.messages) {
+                    try {
+                        // Extraire les informations du message
+                        const from = msg.key.remoteJid
+                        const messageContent = msg.message
+                        
+                        if (!from || !messageContent) continue
+
+                        // Détecter réponse à un bouton
+                        if (messageContent.buttonsResponseMessage) {
+                            const response = messageContent.buttonsResponseMessage
+                            
+                            const payload = {
+                                event: 'button.clicked',
+                                tenantId,
+                                from,
+                                buttonId: response.selectedButtonId ?? null,
+                                buttonText: response.selectedDisplayText ?? null,
+                                timestamp: new Date().toISOString(),
+                                messageId: msg.key.id ?? null,
+                            }
+
+                            logger.info(
+                                { component: 'TenantManager', tenantId, from: maskPhone(from), buttonId: response.selectedButtonId },
+                                'Réponse bouton reçue'
+                            )
+
+                            // Notifier via événement et webhook
+                            this.emit('button_response', tenantId, payload)
+
+                            // Appeler le webhook du tenant si configuré
+                            const tenant = await getTenantById(tenantId)
+                            if (tenant?.webhookUrl) {
+                                this._callWebhook(tenant.webhookUrl, payload)
+                            }
+                        }
+
+                        // Tous les messages entrants (texte, média, etc.)
+                        this.emit('message_received', tenantId, {
+                            from,
+                            messageId: msg.key.id ?? null,
+                            timestamp: new Date().toISOString(),
+                            message: msg,
+                        })
+                    } catch (err) {
+                        logger.error({ component: 'TenantManager', tenantId, err }, 'Erreur traitement message entrant')
+                    }
+                }
+            })
+
         } catch (err) {
             logger.error({ component: 'TenantManager', tenantId, err }, 'Erreur init session tenant')
             const delay = RECONNECT_DELAYS[Math.min(reconnectAttempt, RECONNECT_DELAYS.length - 1)] ?? 30_000
@@ -369,19 +423,26 @@ export class TenantManager extends EventEmitter {
 
     private _callWebhook(url: string, payload: unknown): void {
         // Fire-and-forget — n'attend pas la réponse
-        import('https').then(({ request }) => {
+        import('https').then(async ({ request }) => {
             try {
-                const body     = JSON.stringify(payload)
-                const urlObj   = new URL(url)
-                const options  = {
+                const body = JSON.stringify(payload)
+                
+                // Signer le payload pour que le tenant puisse vérifier l'authenticité
+                const { signWebhookPayload } = await import('../services/webhookSigner.js')
+                const signature = signWebhookPayload(payload)
+                
+                const urlObj = new URL(url)
+                const options = {
                     hostname: urlObj.hostname,
                     port:     urlObj.port || (urlObj.protocol === 'https:' ? 443 : 80),
                     path:     urlObj.pathname + urlObj.search,
                     method:   'POST',
                     headers:  {
-                        'Content-Type':   'application/json',
-                        'Content-Length': Buffer.byteLength(body),
-                        'User-Agent':     'WhatsApp-Gateway/2.0',
+                        'Content-Type':          'application/json',
+                        'Content-Length':        Buffer.byteLength(body),
+                        'User-Agent':            'Convessa-Webhook/2.0',
+                        'X-Convessa-Signature':  signature,
+                        'X-Convessa-Delivery':   Date.now().toString(),
                     },
                     timeout: 10_000,
                 }
@@ -423,6 +484,7 @@ export class TenantManager extends EventEmitter {
         remoteJid: string,
         text:      string | null,
         media?:    MediaPayload,
+        buttons?:  ButtonsPayload,
         timeoutMs = config.send.safetyTimeoutMs
     ): Promise<{ waMessageId: string | null }> {
         const session = this.sessions.get(tenantId)
@@ -433,12 +495,14 @@ export class TenantManager extends EventEmitter {
         // Envoyer depuis la session propre du tenant (pas le manager admin)
         let sendPromise: Promise<unknown>
 
-        if (media) {
+        if (buttons) {
+            sendPromise = this._sendTenantButtons(session.sock, remoteJid, buttons)
+        } else if (media) {
             sendPromise = this._sendTenantMedia(session.sock, remoteJid, text, media)
         } else if (text) {
             sendPromise = session.sock.sendMessage(remoteJid, { text })
         } else {
-            throw new Error('Le message doit contenir du texte ou un média')
+            throw new Error('Le message doit contenir du texte, un média ou des boutons')
         }
 
         const timeout = new Promise<never>((_, reject) =>
@@ -591,6 +655,40 @@ export class TenantManager extends EventEmitter {
             default:
                 throw new Error(`Type de média non supporté : ${media.type}`)
         }
+    }
+
+    private async _sendTenantButtons(
+        sock:      import('@whiskeysockets/baileys').WASocket,
+        remoteJid: string,
+        buttons:   ButtonsPayload
+    ): Promise<unknown> {
+        // Validation WhatsApp : 1 à 3 boutons maximum
+        if (!buttons.buttons || buttons.buttons.length === 0) {
+            throw new Error('Le message avec boutons doit contenir au moins 1 bouton')
+        }
+        if (buttons.buttons.length > 3) {
+            throw new Error('Maximum 3 boutons autorisés par message WhatsApp')
+        }
+
+        // Utiliser proto.Message directement car Any MessageContent ne type pas buttonsMessage
+        const { proto } = await import('@whiskeysockets/baileys')
+        
+        return sock.sendMessage(remoteJid, {
+            buttonsMessage: {
+                contentText: buttons.body,
+                footerText: buttons.footer,
+                buttons: buttons.buttons.map(btn => 
+                    proto.Message.ButtonsMessage.Button.create({
+                        buttonId: btn.id,
+                        buttonText: proto.Message.ButtonsMessage.Button.ButtonText.create({
+                            displayText: btn.text
+                        }),
+                        type: proto.Message.ButtonsMessage.Button.Type.RESPONSE
+                    })
+                ),
+                headerType: proto.Message.ButtonsMessage.HeaderType.TEXT
+            }
+        } as any) // Type assertion nécessaire car buttonsMessage n'est pas dans AnyMessageContent
     }
 
     // ── Getters ────────────────────────────────────────────────────────────────

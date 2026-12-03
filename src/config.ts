@@ -154,6 +154,13 @@ export const config = {
         safetyTimeoutMs: optionalInt('SEND_SAFETY_TIMEOUT_MS', 120_000),
     },
 
+    // ── Webhooks tenant (sécurité) ─────────────────────────────────────────────
+    webhook: {
+        // Clé secrète pour signer les webhooks sortants (HMAC SHA-256)
+        // Les tenants peuvent vérifier l'authenticité via le header X-Convessa-Signature
+        secret: optional('WEBHOOK_SECRET', IS_PROD ? required('WEBHOOK_SECRET') : 'dev-webhook-secret-change-in-prod'),
+    },
+
     // ── QR code tenant ─────────────────────────────────────────────────────────
     qr: {
         expiresInSec: optionalInt('QR_EXPIRES_IN_SEC', 60),

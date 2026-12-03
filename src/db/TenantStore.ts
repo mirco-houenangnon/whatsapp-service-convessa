@@ -197,3 +197,11 @@ export async function listTenants(): Promise<Tenant[]> {
     const rows = await query<TenantRow>('SELECT * FROM wa_tenants ORDER BY created_at DESC')
     return rows.map(rowToTenant)
 }
+
+export async function updateTenantWebhook(id: string, webhookUrl: string | null): Promise<void> {
+    await execute(`UPDATE wa_tenants SET webhook_url = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?`, [webhookUrl, id])
+}
+
+export async function updateTenantName(id: string, name: string | null): Promise<void> {
+    await execute(`UPDATE wa_tenants SET name = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?`, [name, id])
+}

@@ -242,6 +242,7 @@ export class WhatsAppManager extends EventEmitter {
         remoteJid: string,
         text: string | null,
         media?: import('../db/MessageQueue.js').MediaPayload,
+        buttons?: import('../db/MessageQueue.js').ButtonsPayload,
         timeoutMs = 15_000
     ): Promise<void> {
         if (!this.sock)        throw new Error('Socket non initialisé')
@@ -249,12 +250,14 @@ export class WhatsAppManager extends EventEmitter {
 
         let sendPromise: Promise<unknown>
 
-        if (media) {
+        if (buttons) {
+            sendPromise = this._sendButtons(remoteJid, buttons)
+        } else if (media) {
             sendPromise = this._sendMedia(remoteJid, text, media)
         } else if (text) {
             sendPromise = this.sock.sendMessage(remoteJid, { text })
         } else {
-            throw new Error('Le message doit contenir du texte ou un média')
+            throw new Error('Le message doit contenir du texte, un média ou des boutons')
         }
 
         const timeout = new Promise<never>((_, reject) =>
@@ -316,6 +319,42 @@ export class WhatsAppManager extends EventEmitter {
             default:
                 throw new Error(`Type de média non supporté : ${media.type}`)
         }
+    }
+
+    private async _sendButtons(
+        remoteJid: string,
+        buttons:   import('../db/MessageQueue.js').ButtonsPayload
+    ): Promise<unknown> {
+        if (!this.sock) throw new Error('Socket non initialisé')
+
+        // Baileys supporte les boutons interactifs via le type "buttonsMessage"
+        // Format WhatsApp : maximum 3 boutons, chacun avec un ID unique et un texte
+        if (!buttons.buttons || buttons.buttons.length === 0) {
+            throw new Error('Le message avec boutons doit contenir au moins 1 bouton')
+        }
+        if (buttons.buttons.length > 3) {
+            throw new Error('Maximum 3 boutons autorisés par message WhatsApp')
+        }
+
+        // Utiliser proto.Message directement car AnyMessageContent ne type pas buttonsMessage
+        const { proto } = await import('@whiskeysockets/baileys')
+        
+        return this.sock.sendMessage(remoteJid, {
+            buttonsMessage: {
+                contentText: buttons.body,
+                footerText: buttons.footer,
+                buttons: buttons.buttons.map(btn => 
+                    proto.Message.ButtonsMessage.Button.create({
+                        buttonId: btn.id,
+                        buttonText: proto.Message.ButtonsMessage.Button.ButtonText.create({
+                            displayText: btn.text
+                        }),
+                        type: proto.Message.ButtonsMessage.Button.Type.RESPONSE
+                    })
+                ),
+                headerType: proto.Message.ButtonsMessage.HeaderType.TEXT
+            }
+        } as any) // Type assertion nécessaire car buttonsMessage n'est pas dans AnyMessageContent
     }
 
     // ── Groupes (compte admin) ────────────────────────────────────────────────

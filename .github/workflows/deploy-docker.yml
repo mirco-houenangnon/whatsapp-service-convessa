@@ -24,6 +24,7 @@ jobs:
             git pull origin main
 
             echo " Rebuild & restart backend container..."
+            docker compose rm -f -s backend || true
             docker compose up -d --build backend
 
             echo " Backend Docker déployé !"

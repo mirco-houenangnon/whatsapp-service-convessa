@@ -248,7 +248,7 @@ export class TenantManager extends EventEmitter {
 
             sock.ev.on('creds.update', saveCreds)
 
-            // ── Messages entrants - capture des réponses aux boutons ────────────
+            // ── Messages entrants - capture des réponses aux boutons / listes ───
             sock.ev.on('messages.upsert', async (m) => {
                 if (m.type !== 'notify') return
                 
@@ -260,18 +260,42 @@ export class TenantManager extends EventEmitter {
                         
                         if (!from || !messageContent) continue
 
-                        // Détecter réponse à un bouton
-                        if (messageContent.buttonsResponseMessage) {
-                            const response = messageContent.buttonsResponseMessage
-                            
+                        // Détecter réponse à une liste (listMessage)
+                        if (messageContent.listResponseMessage) {
+                            const response = messageContent.listResponseMessage
+
                             const payload = {
                                 event: 'button.clicked',
                                 tenantId,
                                 from,
-                                buttonId: response.selectedButtonId ?? null,
+                                buttonId:   response.singleSelectReply?.selectedRowId ?? null,
+                                buttonText: response.title ?? null,
+                                timestamp:  new Date().toISOString(),
+                                messageId:  msg.key.id ?? null,
+                            }
+
+                            logger.info(
+                                { component: 'TenantManager', tenantId, from: maskPhone(from), rowId: response.singleSelectReply?.selectedRowId },
+                                'Réponse liste reçue'
+                            )
+
+                            this.emit('button_response', tenantId, payload)
+                            const { dispatchWebhook } = await import('../services/webhookDispatcher.js')
+                            dispatchWebhook(tenantId, 'button.clicked', payload)
+                        }
+
+                        // Détecter réponse à un bouton legacy (buttonsMessage - peut arriver sur vieux clients)
+                        if (messageContent.buttonsResponseMessage) {
+                            const response = messageContent.buttonsResponseMessage
+
+                            const payload = {
+                                event: 'button.clicked',
+                                tenantId,
+                                from,
+                                buttonId:   response.selectedButtonId ?? null,
                                 buttonText: response.selectedDisplayText ?? null,
-                                timestamp: new Date().toISOString(),
-                                messageId: msg.key.id ?? null,
+                                timestamp:  new Date().toISOString(),
+                                messageId:  msg.key.id ?? null,
                             }
 
                             logger.info(
@@ -279,12 +303,9 @@ export class TenantManager extends EventEmitter {
                                 'Réponse bouton reçue'
                             )
 
-                            // Notifier via événement et webhook
                             this.emit('button_response', tenantId, payload)
-
-                        // Appeler le webhook du tenant si configuré
-                        const { dispatchWebhook } = await import('../services/webhookDispatcher.js')
-                        dispatchWebhook(tenantId, 'button.clicked', payload)
+                            const { dispatchWebhook } = await import('../services/webhookDispatcher.js')
+                            dispatchWebhook(tenantId, 'button.clicked', payload)
                         }
 
                         // Tous les messages entrants (texte, média, etc.)
@@ -680,33 +701,29 @@ export class TenantManager extends EventEmitter {
         remoteJid: string,
         buttons:   ButtonsPayload
     ): Promise<unknown> {
-        // Validation WhatsApp : 1 à 3 boutons maximum
+        // Validation : au moins 1 bouton
         if (!buttons.buttons || buttons.buttons.length === 0) {
             throw new Error('Le message avec boutons doit contenir au moins 1 bouton')
         }
-        if (buttons.buttons.length > 3) {
-            throw new Error('Maximum 3 boutons autorisés par message WhatsApp')
-        }
 
-        // Utiliser proto.Message directement car Any MessageContent ne type pas buttonsMessage
-        const { proto } = await import('@whiskeysockets/baileys')
-        
+        // listMessage (menu déroulant) — fonctionne avec Baileys contrairement à buttonsMessage
+        // qui est bloqué par WhatsApp sur les comptes non-Business officiels.
         return sock.sendMessage(remoteJid, {
-            buttonsMessage: {
-                contentText: buttons.body,
-                footerText: buttons.footer,
-                buttons: buttons.buttons.map(btn => 
-                    proto.Message.ButtonsMessage.Button.create({
-                        buttonId: btn.id,
-                        buttonText: proto.Message.ButtonsMessage.Button.ButtonText.create({
-                            displayText: btn.text
-                        }),
-                        type: proto.Message.ButtonsMessage.Button.Type.RESPONSE
-                    })
-                ),
-                headerType: proto.Message.ButtonsMessage.HeaderType.TEXT
-            }
-        } as any) // Type assertion nécessaire car buttonsMessage n'est pas dans AnyMessageContent
+            listMessage: {
+                title:       buttons.body,
+                description: buttons.footer ?? '',
+                buttonText:  'Voir les options',
+                listType:    1, // SINGLE_SELECT
+                sections: [{
+                    title: 'Options',
+                    rows: buttons.buttons.map(btn => ({
+                        rowId:       btn.id,
+                        title:       btn.text,
+                        description: '',
+                    })),
+                }],
+            },
+        } as any)
     }
 
     // ── Getters ────────────────────────────────────────────────────────────────

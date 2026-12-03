@@ -327,34 +327,29 @@ export class WhatsAppManager extends EventEmitter {
     ): Promise<unknown> {
         if (!this.sock) throw new Error('Socket non initialisé')
 
-        // Baileys supporte les boutons interactifs via le type "buttonsMessage"
-        // Format WhatsApp : maximum 3 boutons, chacun avec un ID unique et un texte
+        // Validation : au moins 1 bouton
         if (!buttons.buttons || buttons.buttons.length === 0) {
             throw new Error('Le message avec boutons doit contenir au moins 1 bouton')
         }
-        if (buttons.buttons.length > 3) {
-            throw new Error('Maximum 3 boutons autorisés par message WhatsApp')
-        }
 
-        // Utiliser proto.Message directement car AnyMessageContent ne type pas buttonsMessage
-        const { proto } = await import('@whiskeysockets/baileys')
-        
+        // listMessage (menu déroulant) — fonctionne avec Baileys contrairement à buttonsMessage
+        // qui est bloqué par WhatsApp sur les comptes non-Business officiels.
         return this.sock.sendMessage(remoteJid, {
-            buttonsMessage: {
-                contentText: buttons.body,
-                footerText: buttons.footer,
-                buttons: buttons.buttons.map(btn => 
-                    proto.Message.ButtonsMessage.Button.create({
-                        buttonId: btn.id,
-                        buttonText: proto.Message.ButtonsMessage.Button.ButtonText.create({
-                            displayText: btn.text
-                        }),
-                        type: proto.Message.ButtonsMessage.Button.Type.RESPONSE
-                    })
-                ),
-                headerType: proto.Message.ButtonsMessage.HeaderType.TEXT
-            }
-        } as any) // Type assertion nécessaire car buttonsMessage n'est pas dans AnyMessageContent
+            listMessage: {
+                title:       buttons.body,
+                description: buttons.footer ?? '',
+                buttonText:  'Voir les options',
+                listType:    1, // SINGLE_SELECT
+                sections: [{
+                    title: 'Options',
+                    rows: buttons.buttons.map(btn => ({
+                        rowId:       btn.id,
+                        title:       btn.text,
+                        description: '',
+                    })),
+                }],
+            },
+        } as any)
     }
 
     // ── Groupes (compte admin) ────────────────────────────────────────────────

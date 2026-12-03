@@ -357,6 +357,22 @@ const TABLES = [
         INDEX idx_wa_webhook_logs_status     (status),
         INDEX idx_wa_webhook_logs_created_at (created_at)
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`,
+
+    // ── Multi-webhooks par tenant ──────────────────────────────────────────────
+    `CREATE TABLE IF NOT EXISTS wa_tenant_webhooks (
+        id          VARCHAR(36)   NOT NULL,
+        tenant_id   VARCHAR(36)   NOT NULL,
+        name        VARCHAR(100)  NOT NULL,
+        url         VARCHAR(500)  NOT NULL,
+        events      JSON          DEFAULT NULL COMMENT 'NULL = tous les événements',
+        active      TINYINT(1)    NOT NULL DEFAULT 1,
+        created_at  DATETIME      NOT NULL DEFAULT NOW(),
+        updated_at  DATETIME      NOT NULL DEFAULT NOW() ON UPDATE CURRENT_TIMESTAMP,
+        PRIMARY KEY (id),
+        INDEX idx_wa_tenant_webhooks_tenant (tenant_id),
+        INDEX idx_wa_tenant_webhooks_active (active),
+        CONSTRAINT fk_wa_tenant_webhooks_tenant FOREIGN KEY (tenant_id) REFERENCES wa_tenants(id) ON DELETE CASCADE
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`,
 ]
 
 // ── Migrations idempotentes — colonnes ajoutées progressivement ───────────────

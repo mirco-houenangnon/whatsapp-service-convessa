@@ -188,8 +188,6 @@ async function _checkAndNotifyQuota(
 export function sendRouter(tenantManager: TenantManager): Router {
     const router = Router()
 
-    // ── Callback commun : exécute réellement l'envoi en arrière-plan ──────────
-    // et met à jour le journal + notifie Socket.io/webhook une fois résolu.
     function dispatchInBackground(
         messageId: string,
         tenantId:  string,
@@ -198,12 +196,11 @@ export function sendRouter(tenantManager: TenantManager): Router {
         text:      string | null,
         media:     MediaPayload | undefined,
         buttons:   ButtonsPayload | undefined,
-        webhookUrl: string | null,
+        tenantIdForWebhook: string,
     ): void {
         tenantManager.sendMessageAsTenant(tenantId, remoteJid, text, media, buttons)
             .then(async ({ waMessageId }) => {
                 await markMessageSent(messageId, waMessageId)
-                // Incrémenter le compteur + vérifier/notifier le quota
                 await incrementMessagesSent(tenantId).catch(() => {})
                 await _checkAndNotifyQuota(tenantManager, tenantId, tenantPhone)
                 logger.info(
@@ -213,7 +210,8 @@ export function sendRouter(tenantManager: TenantManager): Router {
                 tenantManager.emit('message_status', tenantId, {
                     messageId, status: 'sent', to: remoteJid, waMessageId,
                 })
-                notifyWebhook(webhookUrl, { event: 'message.sent', messageId, tenantId, to: remoteJid, waMessageId }, tenantId)
+                const { dispatchWebhook } = await import('../../services/webhookDispatcher.js')
+                dispatchWebhook(tenantIdForWebhook, 'message.sent', { messageId, tenantId, to: remoteJid, waMessageId })
             })
             .catch(async (err) => {
                 const message = err instanceof Error ? err.message : String(err)
@@ -222,73 +220,9 @@ export function sendRouter(tenantManager: TenantManager): Router {
                 tenantManager.emit('message_status', tenantId, {
                     messageId, status: 'failed', to: remoteJid, error: message,
                 })
-                notifyWebhook(webhookUrl, { event: 'message.failed', messageId, tenantId, to: remoteJid, error: message }, tenantId)
+                const { dispatchWebhook } = await import('../../services/webhookDispatcher.js')
+                dispatchWebhook(tenantIdForWebhook, 'message.failed', { messageId, tenantId, to: remoteJid, error: message })
             })
-    }
-
-    function notifyWebhook(url: string | null, payload: unknown, tenantId?: string): void {
-        if (!url) return
-        const startMs = Date.now()
-        import('https').then(async ({ request }) => {
-            const { createWebhookLog } = await import('../../db/WebhookLogStore.js')
-            const event = (payload as Record<string, unknown>)?.['event'] as string ?? 'unknown'
-            try {
-                const body = JSON.stringify(payload)
-                const { signWebhookPayload } = await import('../../services/webhookSigner.js')
-                const signature = signWebhookPayload(payload)
-                const urlObj = new URL(url)
-
-                await new Promise<void>((resolve) => {
-                    const req = request({
-                        hostname: urlObj.hostname,
-                        port:     urlObj.port || (urlObj.protocol === 'https:' ? 443 : 80),
-                        path:     urlObj.pathname + urlObj.search,
-                        method:   'POST',
-                        headers:  {
-                            'Content-Type':         'application/json',
-                            'Content-Length':       Buffer.byteLength(body),
-                            'User-Agent':           'Convessa-Webhook/2.0',
-                            'X-Convessa-Signature': signature,
-                            'X-Convessa-Delivery':  Date.now().toString(),
-                        },
-                        timeout: 10_000,
-                    }, (res) => {
-                        const durationMs = Date.now() - startMs
-                        const statusCode = res.statusCode ?? 0
-                        const ok = statusCode >= 200 && statusCode < 300
-                        if (tenantId) {
-                            createWebhookLog({ tenantId, event, url, statusCode, status: ok ? 'success' : 'failed', durationMs, errorMessage: ok ? null : `HTTP ${statusCode}` })
-                        }
-                        res.resume()
-                        resolve()
-                    })
-                    req.on('timeout', () => {
-                        req.destroy()
-                        const durationMs = Date.now() - startMs
-                        if (tenantId) {
-                            createWebhookLog({ tenantId, event, url, statusCode: null, status: 'timeout', durationMs, errorMessage: 'Timeout (10s)' })
-                        }
-                        resolve()
-                    })
-                    req.on('error', (err) => {
-                        const durationMs = Date.now() - startMs
-                        logger.warn({ component: 'SendRoute', url, err }, 'Erreur webhook message')
-                        if (tenantId) {
-                            createWebhookLog({ tenantId, event, url, statusCode: null, status: 'failed', durationMs, errorMessage: err.message })
-                        }
-                        resolve()
-                    })
-                    req.write(body)
-                    req.end()
-                })
-            } catch (err: unknown) {
-                const durationMs = Date.now() - startMs
-                const msg = err instanceof Error ? err.message : 'Erreur inconnue'
-                if (tenantId) {
-                    createWebhookLog({ tenantId, event, url, statusCode: null, status: 'failed', durationMs, errorMessage: msg })
-                }
-            }
-        }).catch(() => {})
     }
 
     // ── POST /api/v1/send ──────────────────────────────────────────────────────
@@ -534,7 +468,7 @@ export function sendRouter(tenantManager: TenantManager): Router {
                 await _checkAndNotifyQuota(tenantManager, tenant.id, tenant.phone)
             }
 
-            dispatchInBackground(messageId, tenant.id, tenant.phone, jid, messageTrimmed ?? null, mediaPayload, buttonsPayload, tenant.webhookUrl)
+            dispatchInBackground(messageId, tenant.id, tenant.phone, jid, messageTrimmed ?? null, mediaPayload, buttonsPayload, tenant.id)
             results.push({ to: jid, messageId, toType })
         }
 

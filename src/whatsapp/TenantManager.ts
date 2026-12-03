@@ -282,11 +282,9 @@ export class TenantManager extends EventEmitter {
                             // Notifier via événement et webhook
                             this.emit('button_response', tenantId, payload)
 
-                            // Appeler le webhook du tenant si configuré
-                            const tenant = await getTenantById(tenantId)
-                            if (tenant?.webhookUrl) {
-                                this._callWebhook(tenant.webhookUrl, payload)
-                            }
+                        // Appeler le webhook du tenant si configuré
+                        const { dispatchWebhook } = await import('../services/webhookDispatcher.js')
+                        dispatchWebhook(tenantId, 'button.clicked', payload)
                         }
 
                         // Tous les messages entrants (texte, média, etc.)
@@ -414,10 +412,9 @@ export class TenantManager extends EventEmitter {
             }
         }
 
-        if (tenant.webhookUrl) {
-            this._callWebhook(tenant.webhookUrl, {
-                event:           'tenant.connected',
-                tenantId:        tenant.id,
+        if (tenant.webhookUrl || true) {
+            const { dispatchWebhook } = await import('../services/webhookDispatcher.js')
+            dispatchWebhook(tenant.id, 'tenant.connected', {
                 phone:           maskPhone(phoneToMask),
                 apiKey:          token,
                 apiKeyHint:      hint,

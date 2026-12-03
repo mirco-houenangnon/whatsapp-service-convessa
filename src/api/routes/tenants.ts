@@ -16,6 +16,16 @@ import {
 }                               from '../../db/TenantStore.js'
 import { listLoggedMessagesForTenant } from '../../db/MessageLogStore.js'
 import { listWebhookLogsForTenant }    from '../../db/WebhookLogStore.js'
+import {
+    createTenantWebhook,
+    getTenantWebhookById,
+    listTenantWebhooks,
+    updateTenantWebhookEntry,
+    deleteTenantWebhook,
+    ALL_EVENTS,
+    type WebhookEvent,
+}                                      from '../../db/TenantWebhookStore.js'
+import { testWebhookUrl }             from '../../services/webhookDispatcher.js'
 import { TenantManager }       from '../../whatsapp/TenantManager.js'
 import { config }              from '../../config.js'
 import { logger, maskPhone }   from '../../services/logger.js'
@@ -446,6 +456,124 @@ export function tenantsRouter(tenantManager: TenantManager): Router {
                 createdAt:    l.createdAt,
             })),
         })
+    })
+
+    // ── GET /api/v1/tenants/me/webhooks — lister mes webhooks ──────────────────
+    router.get('/tenants/me/webhooks', requireFirebaseAuth, async (req, res) => {
+        const tenant = await getTenantByUserUid(req.firebaseUser!.uid)
+        if (!tenant) { res.status(404).json({ success: false, error: { code: 'TENANT_NOT_FOUND', message: 'Aucune session' } }); return }
+        const webhooks = await listTenantWebhooks(tenant.id)
+        res.json({ success: true, webhooks, availableEvents: ALL_EVENTS })
+    })
+
+    // ── POST /api/v1/tenants/me/webhooks — créer un webhook ────────────────────
+    router.post('/tenants/me/webhooks', rateLimit, requireFirebaseAuth, async (req, res) => {
+        const tenant = await getTenantByUserUid(req.firebaseUser!.uid)
+        if (!tenant) { res.status(404).json({ success: false, error: { code: 'TENANT_NOT_FOUND', message: 'Aucune session' } }); return }
+
+        const { name, url, events, active } = req.body as { name?: unknown; url?: unknown; events?: unknown; active?: unknown }
+
+        if (!name || typeof name !== 'string' || !name.trim()) {
+            res.status(400).json({ success: false, error: { code: 'VALIDATION_ERROR', message: "'name' est requis" } }); return
+        }
+        if (!url || typeof url !== 'string' || !url.trim()) {
+            res.status(400).json({ success: false, error: { code: 'VALIDATION_ERROR', message: "'url' est requis" } }); return
+        }
+        try { const u = new URL(url as string); if (!['http:', 'https:'].includes(u.protocol)) throw new Error() }
+        catch { res.status(400).json({ success: false, error: { code: 'VALIDATION_ERROR', message: "URL invalide" } }); return }
+
+        // Valider les événements
+        let parsedEvents: WebhookEvent[] | null = null
+        if (events !== undefined && events !== null) {
+            if (!Array.isArray(events) || events.some(e => !ALL_EVENTS.includes(e as WebhookEvent))) {
+                res.status(400).json({ success: false, error: { code: 'VALIDATION_ERROR', message: `Événements invalides. Valeurs acceptées : ${ALL_EVENTS.join(', ')}` } }); return
+            }
+            parsedEvents = events.length > 0 ? events as WebhookEvent[] : null
+        }
+
+        // Limite : 10 webhooks max par tenant
+        const existing = await listTenantWebhooks(tenant.id)
+        if (existing.length >= 10) {
+            res.status(429).json({ success: false, error: { code: 'WEBHOOK_LIMIT_REACHED', message: 'Maximum 10 webhooks par compte' } }); return
+        }
+
+        const webhook = await createTenantWebhook({
+            tenantId: tenant.id,
+            name:     (name as string).trim(),
+            url:      (url as string).trim(),
+            events:   parsedEvents,
+            active:   active !== false,
+        })
+        res.status(201).json({ success: true, webhook })
+    })
+
+    // ── PATCH /api/v1/tenants/me/webhooks/:webhookId — modifier un webhook ──────
+    router.patch('/tenants/me/webhooks/:webhookId', rateLimit, requireFirebaseAuth, async (req, res) => {
+        const tenant = await getTenantByUserUid(req.firebaseUser!.uid)
+        if (!tenant) { res.status(404).json({ success: false, error: { code: 'TENANT_NOT_FOUND', message: 'Aucune session' } }); return }
+
+        const { webhookId } = req.params as { webhookId: string }
+        const existing = await getTenantWebhookById(webhookId)
+        if (!existing || existing.tenantId !== tenant.id) {
+            res.status(404).json({ success: false, error: { code: 'WEBHOOK_NOT_FOUND', message: 'Webhook introuvable' } }); return
+        }
+
+        const { name, url, events, active } = req.body as Record<string, unknown>
+        const update: { name?: string; url?: string; events?: WebhookEvent[] | null; active?: boolean } = {}
+
+        if (name !== undefined) {
+            if (typeof name !== 'string' || !name.trim()) { res.status(400).json({ success: false, error: { code: 'VALIDATION_ERROR', message: "'name' invalide" } }); return }
+            update.name = (name as string).trim()
+        }
+        if (url !== undefined) {
+            if (typeof url !== 'string') { res.status(400).json({ success: false, error: { code: 'VALIDATION_ERROR', message: "'url' invalide" } }); return }
+            try { const u = new URL(url); if (!['http:', 'https:'].includes(u.protocol)) throw new Error() }
+            catch { res.status(400).json({ success: false, error: { code: 'VALIDATION_ERROR', message: "URL invalide" } }); return }
+            update.url = url.trim()
+        }
+        if (events !== undefined) {
+            if (events === null || (Array.isArray(events) && events.length === 0)) {
+                update.events = null
+            } else if (Array.isArray(events) && events.every(e => ALL_EVENTS.includes(e as WebhookEvent))) {
+                update.events = events as WebhookEvent[]
+            } else {
+                res.status(400).json({ success: false, error: { code: 'VALIDATION_ERROR', message: 'Événements invalides' } }); return
+            }
+        }
+        if (active !== undefined) update.active = Boolean(active)
+
+        await updateTenantWebhookEntry(webhookId, tenant.id, update)
+        const updated = await getTenantWebhookById(webhookId)
+        res.json({ success: true, webhook: updated })
+    })
+
+    // ── DELETE /api/v1/tenants/me/webhooks/:webhookId — supprimer un webhook ───
+    router.delete('/tenants/me/webhooks/:webhookId', requireFirebaseAuth, async (req, res) => {
+        const tenant = await getTenantByUserUid(req.firebaseUser!.uid)
+        if (!tenant) { res.status(404).json({ success: false, error: { code: 'TENANT_NOT_FOUND', message: 'Aucune session' } }); return }
+
+        const { webhookId } = req.params as { webhookId: string }
+        const existing = await getTenantWebhookById(webhookId)
+        if (!existing || existing.tenantId !== tenant.id) {
+            res.status(404).json({ success: false, error: { code: 'WEBHOOK_NOT_FOUND', message: 'Webhook introuvable' } }); return
+        }
+        await deleteTenantWebhook(webhookId, tenant.id)
+        res.json({ success: true, message: 'Webhook supprimé' })
+    })
+
+    // ── POST /api/v1/tenants/me/webhooks/:webhookId/test — tester un webhook ───
+    router.post('/tenants/me/webhooks/:webhookId/test', rateLimit, requireFirebaseAuth, async (req, res) => {
+        const tenant = await getTenantByUserUid(req.firebaseUser!.uid)
+        if (!tenant) { res.status(404).json({ success: false, error: { code: 'TENANT_NOT_FOUND', message: 'Aucune session' } }); return }
+
+        const { webhookId } = req.params as { webhookId: string }
+        const wh = await getTenantWebhookById(webhookId)
+        if (!wh || wh.tenantId !== tenant.id) {
+            res.status(404).json({ success: false, error: { code: 'WEBHOOK_NOT_FOUND', message: 'Webhook introuvable' } }); return
+        }
+
+        const result = await testWebhookUrl(tenant.id, wh.url)
+        res.json({ success: true, ...result })
     })
 
     // ═══════════════════════════════════════════════════════════════════════

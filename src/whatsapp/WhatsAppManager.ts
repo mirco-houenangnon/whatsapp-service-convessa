@@ -332,24 +332,25 @@ export class WhatsAppManager extends EventEmitter {
             throw new Error('Le message avec boutons doit contenir au moins 1 bouton')
         }
 
-        // listMessage (menu déroulant) — fonctionne avec Baileys contrairement à buttonsMessage
-        // qui est bloqué par WhatsApp sur les comptes non-Business officiels.
+        // poll (sondage WhatsApp) avec selectableCount:1 = choix unique.
+        // C'est la seule API interactive native supportée par Baileys v7 sur
+        // les comptes non-Business officiels. buttonsMessage et listMessage
+        // sont bloqués par WhatsApp depuis mi-2023 sur ces comptes.
+        //
+        // Format affiché pour l'utilisateur :
+        //   "[body]\n[footer]"  (titre du sondage)
+        //   options = textes des boutons
+        const pollName = buttons.footer
+            ? `${buttons.body}\n${buttons.footer}`
+            : buttons.body
+
         return this.sock.sendMessage(remoteJid, {
-            listMessage: {
-                title:       buttons.body,
-                description: buttons.footer ?? '',
-                buttonText:  'Voir les options',
-                listType:    1, // SINGLE_SELECT
-                sections: [{
-                    title: 'Options',
-                    rows: buttons.buttons.map(btn => ({
-                        rowId:       btn.id,
-                        title:       btn.text,
-                        description: '',
-                    })),
-                }],
+            poll: {
+                name:           pollName,
+                values:         buttons.buttons.map(btn => btn.text),
+                selectableCount: 1,
             },
-        } as any)
+        })
     }
 
     // ── Groupes (compte admin) ────────────────────────────────────────────────

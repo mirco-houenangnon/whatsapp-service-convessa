@@ -1,5 +1,5 @@
 /**
- * DELETE /api/v1/session — Déconnexion et suppression de session.
+ * DELETE /api/v1/session - Déconnexion et suppression de session.
  */
 
 import { Router }          from 'express'

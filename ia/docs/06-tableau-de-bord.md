@@ -56,7 +56,7 @@ Format : `pk_convessa_xxxxxxxxxxxxxxxxxxxx`
 1. Allez dans [Accéder à mes sessions](/sessions)
 2. Votre WhatsApp doit être connecté
 3. Cliquez sur "Générer ma clé API"
-4. **Copiez la clé immédiatement** — elle n'est affichée qu'une seule fois
+4. **Copiez la clé immédiatement** - elle n'est affichée qu'une seule fois
 
 ### Renouveler une clé API
 

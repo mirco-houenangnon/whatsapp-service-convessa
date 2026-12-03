@@ -18,7 +18,7 @@ X-API-Key: pk_convessa_votre_cle_api
 
 ## Endpoints
 
-### POST /send — Envoyer un message
+### POST /send - Envoyer un message
 
 Envoie un message texte ou média à un contact ou groupe WhatsApp.
 
@@ -97,7 +97,7 @@ Content-Type: application/json
 
 ---
 
-### GET /groups — Lister les groupes
+### GET /groups - Lister les groupes
 
 Retourne tous les groupes WhatsApp de votre session.
 
@@ -119,7 +119,7 @@ Retourne tous les groupes WhatsApp de votre session.
 
 ---
 
-### POST /groups — Créer un groupe
+### POST /groups - Créer un groupe
 
 **Corps :**
 ```json
@@ -131,7 +131,7 @@ Retourne tous les groupes WhatsApp de votre session.
 
 ---
 
-### GET /groups/{groupId}/invite — Lien d'invitation
+### GET /groups/{groupId}/invite - Lien d'invitation
 
 **Réponse :**
 ```json
@@ -143,7 +143,7 @@ Retourne tous les groupes WhatsApp de votre session.
 
 ---
 
-### GET /tenants/me — Informations du compte
+### GET /tenants/me - Informations du compte
 
 Retourne les informations de votre compte CONVESSA.
 
@@ -162,7 +162,7 @@ Retourne les informations de votre compte CONVESSA.
 
 ---
 
-### GET /tenants/me/qr — Obtenir le QR code
+### GET /tenants/me/qr - Obtenir le QR code
 
 Retourne le QR code pour connecter WhatsApp.
 
@@ -184,7 +184,7 @@ Retourne le QR code pour connecter WhatsApp.
 | 401 | UNAUTHORIZED | Clé API manquante ou invalide |
 | 403 | FORBIDDEN | Compte suspendu ou quota épuisé |
 | 404 | NOT_FOUND | Ressource introuvable |
-| 429 | RATE_LIMIT | Trop de requêtes — ralentissez |
+| 429 | RATE_LIMIT | Trop de requêtes - ralentissez |
 | 503 | SESSION_NOT_CONNECTED | WhatsApp non connecté |
 | 500 | INTERNAL_ERROR | Erreur serveur interne |
 

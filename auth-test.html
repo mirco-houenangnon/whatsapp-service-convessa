@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Auth Test — WhatsApp Service</title>
+  <title>Auth Test - WhatsApp Service</title>
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
     body {
@@ -122,7 +122,7 @@
 </head>
 <body>
 
-<h1>🔐 Auth Test — WhatsApp Service</h1>
+<h1>🔐 Auth Test - WhatsApp Service</h1>
 <p class="subtitle">Ouvrez ce fichier directement dans le navigateur : <code>file:///.../auth-test.html</code></p>
 
 <!-- ── Config ───────────────────────────────────────────────────────────────── -->
@@ -143,7 +143,7 @@
     </div>
   </div>
   <div>
-    <label>Bridge API Key (X-Api-Key) — laisser vide si non définie en dev</label>
+    <label>Bridge API Key (X-Api-Key) - laisser vide si non définie en dev</label>
     <input id="bridgeApiKey" placeholder="optionnel en dev" type="password" />
   </div>
   <div class="status info" id="configStatus">
@@ -374,12 +374,12 @@
       $('userInfo').style.display     = 'block'
       $('tokenSection').style.display = 'block'
       $('userPhoto').src    = user.photoURL    ?? ''
-      $('userName').textContent  = user.displayName  ?? '—'
-      $('userEmail').textContent = user.email         ?? '—'
-      $('userProvider').textContent = `Provider : ${user.providerData[0]?.providerId ?? '—'}`
+      $('userName').textContent  = user.displayName  ?? '-'
+      $('userEmail').textContent = user.email         ?? '-'
+      $('userProvider').textContent = `Provider : ${user.providerData[0]?.providerId ?? '-'}`
       $('tokenDisplay').textContent = currentToken
       $('deleteUid').value = user.uid
-      setStatus('authStatus', 'ok', `✅ Connecté — UID : ${user.uid}`)
+      setStatus('authStatus', 'ok', `✅ Connecté - UID : ${user.uid}`)
     } else {
       currentToken = null
       $('userInfo').style.display     = 'none'

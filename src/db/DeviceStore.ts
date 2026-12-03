@@ -1,5 +1,5 @@
 /**
- * DeviceStore.ts — Empreintes client — MySQL.
+ * DeviceStore.ts - Empreintes client - MySQL.
  */
 
 import { query, execute }  from './connection.js'

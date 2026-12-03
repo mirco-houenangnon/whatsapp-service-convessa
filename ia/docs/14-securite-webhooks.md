@@ -98,7 +98,7 @@ app.post('/webhooks/convessa',
       return res.status(401).send('Invalid signature');
     }
     
-    // ✅ Signature valide — traiter le webhook
+    // ✅ Signature valide - traiter le webhook
     const payload = JSON.parse(body.toString());
     console.log('✅ Webhook vérifié :', payload.event);
     
@@ -144,7 +144,7 @@ def convessa_webhook():
         print('⚠️ Signature invalide - webhook rejeté')
         abort(401)
     
-    # ✅ Signature valide — traiter le webhook
+    # ✅ Signature valide - traiter le webhook
     payload = request.json
     print(f'✅ Webhook vérifié : {payload["event"]}')
     
@@ -179,7 +179,7 @@ if (!hash_equals($expected, $signature)) {
     exit('Invalid signature');
 }
 
-// ✅ Signature valide — traiter le webhook
+// ✅ Signature valide - traiter le webhook
 $payload = json_decode($body, true);
 error_log('✅ Webhook vérifié : ' . $payload['event']);
 

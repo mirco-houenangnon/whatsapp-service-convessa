@@ -1,5 +1,5 @@
 /**
- * GroupStore.ts — Groupes WhatsApp — MySQL.
+ * GroupStore.ts - Groupes WhatsApp - MySQL.
  */
 
 import { v4 as uuidv4 }  from 'uuid'

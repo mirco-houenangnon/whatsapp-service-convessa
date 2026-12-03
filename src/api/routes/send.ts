@@ -1,5 +1,5 @@
 /**
- * send.ts — Route d'envoi de messages depuis la session WhatsApp d'un tenant.
+ * send.ts - Route d'envoi de messages depuis la session WhatsApp d'un tenant.
  *
  * Authentification : clé API tenant (X-Api-Key: pk_convessa_...)
  * La clé identifie le tenant = l'émetteur WhatsApp.
@@ -15,7 +15,7 @@
  * La route répond IMMÉDIATEMENT (202, statut "queued") sans attendre la fin
  * réelle de l'envoi Baileys. Pour un média volumineux (vidéo, document),
  * l'upload vers WhatsApp peut prendre plus de temps qu'un aller-retour HTTP
- * raisonnable — attendre ce délai avant de répondre provoquait de faux
+ * raisonnable - attendre ce délai avant de répondre provoquait de faux
  * signalements d'échec ("timeout") alors que le message finissait par partir.
  *
  * Le statut réel (sent / failed) est ensuite notifié de façon fiable par :
@@ -92,7 +92,7 @@ async function _checkAndNotifyQuota(
                     `UPDATE wa_tenants SET notif_sent = JSON_ARRAY_APPEND(COALESCE(notif_sent, '[]'), '$', ?) WHERE id = ?`,
                     [key, tenantId]
                 )
-            } catch { /* colonne peut ne pas encore exister — ignoré */ }
+            } catch { /* colonne peut ne pas encore exister - ignoré */ }
         }
 
         const PRICING_URL = process.env['FRONTEND_URL']
@@ -112,25 +112,25 @@ async function _checkAndNotifyQuota(
             if (remaining <= 0) {
                 notifKey = `quota_100_${limit}`
                 notifMsg =
-                    `🚫 *Convessa — Quota épuisé*\n\n` +
+                    `🚫 *Convessa - Quota épuisé*\n\n` +
                     `Vous avez utilisé la totalité de vos *${limit.toLocaleString('fr-FR')} messages* inclus.\n\n` +
                     `⚡ *Passez à un abonnement supérieur pour continuer à envoyer :*\n${PRICING_URL}`
             } else if (pct >= 0.95 && remaining > 0) {
                 notifKey = `quota_95_${limit}`
                 notifMsg =
-                    `⚠️ *Convessa — Quota à 95%*\n\n` +
+                    `⚠️ *Convessa - Quota à 95%*\n\n` +
                     `Il ne vous reste que *${remaining} message${remaining > 1 ? 's' : ''}* sur ${limit.toLocaleString('fr-FR')}.\n\n` +
                     `Renouvelez maintenant pour éviter toute interruption :\n${PRICING_URL}`
             } else if (pct >= 0.90) {
                 notifKey = `quota_90_${limit}`
                 notifMsg =
-                    `📊 *Convessa — Quota à 90%*\n\n` +
+                    `📊 *Convessa - Quota à 90%*\n\n` +
                     `Il vous reste *${remaining} message${remaining > 1 ? 's' : ''}* sur ${limit.toLocaleString('fr-FR')}.\n\n` +
                     `Pensez à renouveler votre forfait :\n${PRICING_URL}`
             } else if (pct >= 0.75) {
                 notifKey = `quota_75_${limit}`
                 notifMsg =
-                    `📈 *Convessa — Quota à 75%*\n\n` +
+                    `📈 *Convessa - Quota à 75%*\n\n` +
                     `Vous avez utilisé *${Math.round(pct * 100)}%* de votre forfait.\n` +
                     `Il vous reste *${remaining.toLocaleString('fr-FR')} messages*.\n\n` +
                     `Voir les offres disponibles :\n${PRICING_URL}`
@@ -153,25 +153,25 @@ async function _checkAndNotifyQuota(
             if (msLeft <= 0) {
                 notifKey = `expiry_0_${updated.apiKeyExpiresAt.toISOString().slice(0, 10)}`
                 msg =
-                    `🚫 *Convessa — Abonnement expiré*\n\n` +
+                    `🚫 *Convessa - Abonnement expiré*\n\n` +
                     `Votre accès a expiré le *${expStr}*.\n\n` +
                     `Renouvelez maintenant pour reprendre l'envoi de messages :\n${PRICING_URL}`
             } else if (daysLeft <= 1) {
                 notifKey = `expiry_1d_${updated.apiKeyExpiresAt.toISOString().slice(0, 10)}`
                 msg =
-                    `⚠️ *Convessa — Abonnement expire demain !*\n\n` +
+                    `⚠️ *Convessa - Abonnement expire demain !*\n\n` +
                     `Votre accès expire le *${expStr}*.\n\n` +
                     `Renouvelez maintenant pour ne pas perdre l'accès :\n${PRICING_URL}`
             } else if (daysLeft <= 3) {
                 notifKey = `expiry_3d_${updated.apiKeyExpiresAt.toISOString().slice(0, 10)}`
                 msg =
-                    `📅 *Convessa — Abonnement bientôt expiré*\n\n` +
+                    `📅 *Convessa - Abonnement bientôt expiré*\n\n` +
                     `Votre accès expire dans *${daysLeft} jours* (le ${expStr}).\n\n` +
                     `Renouvelez votre abonnement ici :\n${PRICING_URL}`
             } else if (daysLeft <= 7) {
                 notifKey = `expiry_7d_${updated.apiKeyExpiresAt.toISOString().slice(0, 10)}`
                 msg =
-                    `🔔 *Convessa — Rappel d'abonnement*\n\n` +
+                    `🔔 *Convessa - Rappel d'abonnement*\n\n` +
                     `Votre abonnement expire dans *${daysLeft} jours* (le ${expStr}).\n\n` +
                     `Pensez à le renouveler pour assurer la continuité :\n${PRICING_URL}`
             }
@@ -235,7 +235,7 @@ export function sendRouter(tenantManager: TenantManager): Router {
             buttons?: unknown
         }
 
-        // ── Validation de 'to' — contact, tableau de contacts, ou groupId ───────
+        // ── Validation de 'to' - contact, tableau de contacts, ou groupId ───────
         if (!body.to || (typeof body.to !== 'string' && !Array.isArray(body.to))) {
             res.status(400).json({
                 success: false,
@@ -271,7 +271,7 @@ export function sendRouter(tenantManager: TenantManager): Router {
                 resolved.push({ jid: group.waGroupJid, toType: 'group' })
             } else {
                 if (!PHONE_REGEX.test(trimmed)) {
-                    res.status(400).json({ success: false, error: { code: 'VALIDATION_ERROR', message: `Numéro invalide : '${trimmed}' — indicatif international requis` } })
+                    res.status(400).json({ success: false, error: { code: 'VALIDATION_ERROR', message: `Numéro invalide : '${trimmed}' - indicatif international requis` } })
                     return
                 }
                 resolved.push({ jid: `${sanitizePhone(trimmed)}@s.whatsapp.net`, toType: 'contact' })
@@ -405,13 +405,13 @@ export function sendRouter(tenantManager: TenantManager): Router {
 
         // ── Incompatibilité buttons/media/message ─────────────────────────────
         // Les boutons ne peuvent pas être combinés avec des médias (limitation WhatsApp).
-        // Si des boutons sont présents, le texte est dans buttons.body — message est ignoré.
+        // Si des boutons sont présents, le texte est dans buttons.body - message est ignoré.
         if (buttonsPayload) {
             if (mediaPayload) {
                 res.status(400).json({ success: false, error: { code: 'VALIDATION_ERROR', message: "Les boutons ne peuvent pas être combinés avec des médias" } })
                 return
             }
-            // Ignorer `message` si présent — le texte est dans buttons.body
+            // Ignorer `message` si présent - le texte est dans buttons.body
         } else if (!messageTrimmed && !mediaPayload) {
             res.status(400).json({ success: false, error: { code: 'VALIDATION_ERROR', message: "La requête doit contenir au moins 'message', 'media' ou 'buttons'" } })
             return
@@ -455,7 +455,7 @@ export function sendRouter(tenantManager: TenantManager): Router {
             })
 
             // FIX BUG QUOTA: NE PLUS incrémenter ici (avant l'envoi).
-            // Le compteur sera incrémenté dans dispatchInBackground().then() — uniquement si l'envoi réussit.
+            // Le compteur sera incrémenté dans dispatchInBackground().then() - uniquement si l'envoi réussit.
             // Cette section préalablement incrémentait AVANT l'envoi, causant :
             //   1. Double comptage (ici + dans .then())
             //   2. Quota consommé même sur échec
@@ -474,10 +474,10 @@ export function sendRouter(tenantManager: TenantManager): Router {
 
         logger.info(
             { component: 'SendRoute', tenantId: tenant.id, from: maskPhone(tenant.phone), count: results.length, hasMedia: !!mediaPayload, hasButtons: !!buttonsPayload },
-            'Message(s) tenant accepté(s) — envoi en cours'
+            'Message(s) tenant accepté(s) - envoi en cours'
         )
 
-        // ── Réponse immédiate — ne dépend jamais de la durée réelle de l'envoi ──
+        // ── Réponse immédiate - ne dépend jamais de la durée réelle de l'envoi ──
         res.status(202).json({
             success:  true,
             status:   'queued',
@@ -502,7 +502,7 @@ export function sendRouter(tenantManager: TenantManager): Router {
         })
     })
 
-    // ── GET /api/v1/send/status/:id — statut d'un message précis (polling) ────
+    // ── GET /api/v1/send/status/:id - statut d'un message précis (polling) ────
     // (chemin distinct de GET /api/v1/messages/:id, réservé à l'admin dans messages.ts)
     router.get('/send/status/:id', requireTenantApiKey, async (req, res) => {
         const tenant = req.tenant!
@@ -528,7 +528,7 @@ export function sendRouter(tenantManager: TenantManager): Router {
         })
     })
 
-    // ── GET /api/v1/send/history — historique des messages du tenant ──────────
+    // ── GET /api/v1/send/history - historique des messages du tenant ──────────
     router.get('/send/history', requireTenantApiKey, async (req, res) => {
         const tenant  = req.tenant!
         const limit   = parseInt(String(req.query['limit'] ?? '50'), 10)

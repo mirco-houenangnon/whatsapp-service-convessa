@@ -57,7 +57,7 @@ export async function resolveTenantPrivileges(referralCode?: string | null): Pro
     // Pas de code fourni → privilèges du plan gratuit (price = 0)
     const freePlan = await getFreePlan()
     if (!freePlan) {
-        logger.warn({ component: 'TenantPrivileges' }, 'Aucun plan gratuit configuré (price = 0) — accès illimité accordé par défaut')
+        logger.warn({ component: 'TenantPrivileges' }, 'Aucun plan gratuit configuré (price = 0) - accès illimité accordé par défaut')
         return { usageType: 'unlimited', messagesLimit: null, expiresAt: null }
     }
     return privilegesFromUsage(freePlan.unlimited, freePlan.usageType, freePlan.usageValue)

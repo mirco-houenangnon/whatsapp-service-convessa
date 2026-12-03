@@ -1,5 +1,5 @@
 /**
- * config.ts — Lecture et validation de toutes les variables d'environnement.
+ * config.ts - Lecture et validation de toutes les variables d'environnement.
  * Le processus s'arrête au démarrage si une variable obligatoire est absente.
  */
 
@@ -35,7 +35,7 @@ if (IS_PROD && !bridgeApiKey) {
     process.exit(1)
 }
 if (!IS_PROD && !bridgeApiKey) {
-    console.warn('[Config] ⚠️  BRIDGE_API_KEY non définie — API non protégée (mode local uniquement)')
+    console.warn('[Config] ⚠️  BRIDGE_API_KEY non définie - API non protégée (mode local uniquement)')
 }
 
 // ── Clé de chiffrement ────────────────────────────────────────────────────────
@@ -46,7 +46,7 @@ const sessionEncryptionKey = IS_PROD
 // ── CORS ──────────────────────────────────────────────────────────────────────
 const corsOriginRaw = optional('CORS_ORIGIN', '*')
 if (IS_PROD && corsOriginRaw === '*') {
-    console.warn('[Config] ⚠️  CORS_ORIGIN=* en production — restreignez à votre domaine')
+    console.warn('[Config] ⚠️  CORS_ORIGIN=* en production - restreignez à votre domaine')
 }
 // Supporte plusieurs origines séparées par une virgule : "https://a.com,https://b.com"
 // Supporte aussi le wildcard "*.vercel.app" pour les previews Vercel
@@ -54,7 +54,7 @@ const _corsOrigins = corsOriginRaw === '*'
     ? ['*']
     : corsOriginRaw.split(',').map(s => s.trim()).filter(Boolean)
 
-// Fonction de validation CORS — accepte les wildcards "*.domain.com"
+// Fonction de validation CORS - accepte les wildcards "*.domain.com"
 function buildCorsOrigin(origins: string[]): string | string[] | ((origin: string | undefined, cb: (err: Error | null, allow?: boolean) => void) => void) {
     if (origins.includes('*')) return '*'
 
@@ -83,7 +83,7 @@ const alertEmail = process.env['ALERT_EMAIL']?.trim() ?? ''
 const smtpHost   = process.env['SMTP_HOST']?.trim() ?? ''
 
 if (alertEmail && !smtpHost) {
-    console.warn('[Config] ⚠️  ALERT_EMAIL définie mais SMTP_HOST manquant — alertes désactivées')
+    console.warn('[Config] ⚠️  ALERT_EMAIL définie mais SMTP_HOST manquant - alertes désactivées')
 }
 
 const alertConfig = alertEmail && smtpHost
@@ -148,7 +148,7 @@ export const config = {
 
     // ── Envoi de messages tenant (/api/v1/send) ───────────────────────────────
     send: {
-        // Filet de sécurité interne — n'est PLUS renvoyé comme erreur au client :
+        // Filet de sécurité interne - n'est PLUS renvoyé comme erreur au client :
         // /send répond immédiatement, ce timeout ne fait qu'éviter qu'une
         // promesse Baileys bloquée ne reste ouverte indéfiniment en mémoire.
         safetyTimeoutMs: optionalInt('SEND_SAFETY_TIMEOUT_MS', 120_000),
@@ -174,7 +174,7 @@ export const config = {
         serviceAccountJson: firebaseServiceAccountJson,
         /** Chemin local vers le fichier JSON de la clé de service */
         serviceAccountPath: firebaseServiceAccountPath,
-        /** ID du projet Firebase (optionnel — déduit depuis la clé de service) */
+        /** ID du projet Firebase (optionnel - déduit depuis la clé de service) */
         projectId:          firebaseProjectId,
     },
 
@@ -210,7 +210,7 @@ export const config = {
             secretKey:   optional('KKIAPAY_SECRET_KEY', ''),
             sandbox:     process.env['KKIAPAY_SANDBOX'] === 'true',
         },
-        // URL du frontend — pour construire les URLs de retour après paiement
+        // URL du frontend - pour construire les URLs de retour après paiement
         frontendUrl: optional('FRONTEND_URL', 'http://localhost:5173'),
     },
 } as const

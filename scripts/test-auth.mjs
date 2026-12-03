@@ -1,10 +1,10 @@
 /**
- * test-auth.mjs — Script de test complet de l'API d'authentification
+ * test-auth.mjs - Script de test complet de l'API d'authentification
  *
  * Stratégie :
  *   1. Le SDK Firebase Admin crée un Custom Token signé pour un UID de test
  *   2. On l'échange contre un vrai ID Token via l'API REST Firebase
- *      (signInWithCustomToken — REST Identity Toolkit)
+ *      (signInWithCustomToken - REST Identity Toolkit)
  *   3. On utilise cet ID Token pour tester toutes les routes /auth/*
  *
  * Usage :
@@ -190,11 +190,11 @@ function assert(condition, label) {
 async function runTests() {
     
     console.log(`\n${c.bold}${c.green}╔══════════════════════════════════════════╗`)
-    console.log(`║   WhatsApp Service — Auth API Tests       ║`)
+    console.log(`║   WhatsApp Service - Auth API Tests       ║`)
     console.log(`╚══════════════════════════════════════════╝${c.reset}\n`)
 
     info('Serveur cible', SERVER_URL)
-    info('Service Account', SERVICE_ACCOUNT_PATH ?? '—')
+    info('Service Account', SERVICE_ACCOUNT_PATH ?? '-')
     info('Web API Key', WEB_API_KEY ? `${WEB_API_KEY.slice(0, 8)}...` : '⚠️  NON DÉFINIE')
 
     let passed = 0, failed = 0
@@ -206,7 +206,7 @@ async function runTests() {
     printResult(ping)
     check(ping.status !== 0, 'Serveur joignable')
     if (ping.status === 0) {
-        fail('Le serveur ne répond pas — lancez : npm run dev')
+        fail('Le serveur ne répond pas - lancez : npm run dev')
         process.exit(1)
     }
 
@@ -231,7 +231,7 @@ async function runTests() {
     section('3. POST /api/v1/auth/verify')
 
     if (!idToken) {
-        warn('ID Token indisponible — test /auth/verify ignoré')
+        warn('ID Token indisponible - test /auth/verify ignoré')
         warn('→ Ajoutez FIREBASE_WEB_API_KEY dans .env pour ce test')
     } else {
         const r = await apiCall('POST', '/api/v1/auth/verify', {}, bearerHdr(idToken))
@@ -250,7 +250,7 @@ async function runTests() {
     section('4. GET /api/v1/auth/me')
 
     if (!idToken) {
-        warn('ID Token indisponible — test /auth/me ignoré')
+        warn('ID Token indisponible - test /auth/me ignoré')
     } else {
         const r = await apiCall('GET', '/api/v1/auth/me', null, bearerHdr(idToken))
         printResult(r)
@@ -259,8 +259,8 @@ async function runTests() {
         check(!!r.data?.user?.uid,     'user.uid présent')
     }
 
-    // ── 5. POST /auth/verify — token invalide ─────────────────────────────────
-    section('5. Sécurité — token invalide rejeté')
+    // ── 5. POST /auth/verify - token invalide ─────────────────────────────────
+    section('5. Sécurité - token invalide rejeté')
     {
         const r = await apiCall('POST', '/api/v1/auth/verify', {}, { Authorization: 'Bearer token.invalide.ici' })
         printResult(r)
@@ -268,8 +268,8 @@ async function runTests() {
         check(!r.data?.success,                      'success: false')
     }
 
-    // ── 6. POST /auth/verify — sans token ─────────────────────────────────────
-    section('6. Sécurité — sans token')
+    // ── 6. POST /auth/verify - sans token ─────────────────────────────────────
+    section('6. Sécurité - sans token')
     {
         const r = await apiCall('POST', '/api/v1/auth/verify', {})
         printResult(r)
@@ -288,7 +288,7 @@ async function runTests() {
         if (r.data?.meta) info('Pagination', JSON.stringify(r.data.meta))
     }
 
-    // ── 8. GET /auth/users — filtre provider ──────────────────────────────────
+    // ── 8. GET /auth/users - filtre provider ──────────────────────────────────
     section('8. Filtre provider google.com')
     {
         const r = await apiCall(
@@ -298,8 +298,8 @@ async function runTests() {
         check(r.status === 200, 'Status 200 avec filtre provider')
     }
 
-    // ── 9. DELETE /auth/users/:uid — uid inexistant ───────────────────────────
-    section('9. Sécurité — DELETE uid inexistant')
+    // ── 9. DELETE /auth/users/:uid - uid inexistant ───────────────────────────
+    section('9. Sécurité - DELETE uid inexistant')
     {
         const r = await apiCall('DELETE', '/api/v1/auth/users/uid-qui-nexiste-pas', null, apiKeyHdr())
         printResult(r)
@@ -310,7 +310,7 @@ async function runTests() {
     section('10. POST /api/v1/auth/logout')
 
     if (!idToken) {
-        warn('ID Token indisponible — test /auth/logout ignoré')
+        warn('ID Token indisponible - test /auth/logout ignoré')
     } else {
         const r = await apiCall('POST', '/api/v1/auth/logout', {}, bearerHdr(idToken))
         printResult(r)
@@ -340,11 +340,11 @@ async function runTests() {
     }
 
     // ── 12. Auth Phone OTP ────────────────────────────────────────────────────
-    section('12. Auth par téléphone — OTP WhatsApp')
+    section('12. Auth par téléphone - OTP WhatsApp')
     {
-        const testPhone = '22967000001'  // Bénin — format E.164 valide (+22967000001)
+        const testPhone = '22967000001'  // Bénin - format E.164 valide (+22967000001)
 
-        // 12a. Register — numéro inexistant
+        // 12a. Register - numéro inexistant
         info('12a. POST /auth/phone/register')
         const r1 = await apiCall('POST', '/api/v1/auth/phone/register', { phone: testPhone }, {})
         printResult(r1)
@@ -360,11 +360,11 @@ async function runTests() {
             info('12b. Register numéro déjà en cours → 409 ou 202 (OTP re-généré)')
             const r1b = await apiCall('POST', '/api/v1/auth/phone/register', { phone: testPhone }, {})
             check(r1b.status === 409 || r1b.status === 202, 'Deuxième register → 409 ou 202 (OTP re-généré)')
-            // Si 202, l'OTP a été re-généré — utiliser le nouveau code pour la suite
+            // Si 202, l'OTP a été re-généré - utiliser le nouveau code pour la suite
             const activeOtp = (r1b.status === 202 && r1b.data?.devOtp) ? r1b.data.devOtp : devOtp
 
             // 12c. verify-otp avec mauvais code
-            info('12c. verify-otp — mauvais code')
+            info('12c. verify-otp - mauvais code')
             const r2 = await apiCall('POST', '/api/v1/auth/phone/verify-otp',
                 { phone: testPhone, code: '000000' }, {})
             printResult(r2)
@@ -372,7 +372,7 @@ async function runTests() {
             check(r2.data?.error?.code === 'INVALID', 'error.code = INVALID')
 
             // 12d. verify-otp avec le bon code actif
-            info('12d. verify-otp — bon code')
+            info('12d. verify-otp - bon code')
             const r3 = await apiCall('POST', '/api/v1/auth/phone/verify-otp',
                 { phone: testPhone, code: activeOtp }, {})
             printResult(r3)
@@ -381,23 +381,23 @@ async function runTests() {
             check(typeof r3.data?.customToken === 'string', 'customToken présent')
             check(r3.data?.user?.provider === 'phone', 'provider = phone')
 
-            // 12e. Login — compte existant (créé juste au-dessus)
-            info('12e. POST /auth/phone/login — compte existant')
+            // 12e. Login - compte existant (créé juste au-dessus)
+            info('12e. POST /auth/phone/login - compte existant')
             const r4 = await apiCall('POST', '/api/v1/auth/phone/login', { phone: testPhone }, {})
             printResult(r4)
             check(r4.status === 202, 'login → 202')
         } else {
-            warn('devOtp absent (WhatsApp off ou prod) — tests verify-otp ignorés')
+            warn('devOtp absent (WhatsApp off ou prod) - tests verify-otp ignorés')
             check(true, 'Tests OTP ignorés (WhatsApp non connecté)')
         }
 
-        // 12f. Register — format invalide
-        info('12f. Register — numéro invalide')
+        // 12f. Register - format invalide
+        info('12f. Register - numéro invalide')
         const rInv = await apiCall('POST', '/api/v1/auth/phone/register', { phone: 'abc' }, {})
         check(rInv.status === 400, 'Numéro invalide → 400')
 
-        // 12g. Login — numéro non enregistré
-        info('12g. Login — numéro non enregistré')
+        // 12g. Login - numéro non enregistré
+        info('12g. Login - numéro non enregistré')
         const rNr = await apiCall('POST', '/api/v1/auth/phone/login', { phone: '99999999999' }, {})
         check(rNr.status === 404, 'Numéro inconnu → 404')
     }

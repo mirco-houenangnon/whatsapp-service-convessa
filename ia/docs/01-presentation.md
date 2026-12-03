@@ -4,7 +4,7 @@
 
 CONVESSA est une plateforme SaaS (Software as a Service) qui permet d'envoyer des messages WhatsApp en masse via une API REST. Elle s'adresse aux entreprises, développeurs et particuliers qui souhaitent automatiser leurs communications WhatsApp.
 
-CONVESSA s'écrit avec un E — C-O-N-V-E-S-S-A. Ne pas confondre avec "Convassa" ou "Convaza".
+CONVESSA s'écrit avec un E - C-O-N-V-E-S-S-A. Ne pas confondre avec "Convassa" ou "Convaza".
 
 ## Ce que permet CONVESSA
 

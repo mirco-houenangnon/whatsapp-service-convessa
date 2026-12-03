@@ -1,23 +1,23 @@
 /**
- * adminContact.ts — Espace admin « Messages depuis Contact ».
+ * adminContact.ts - Espace admin « Messages depuis Contact ».
  *
  * Authentification : JWT admin (requireAdminAuth).
  *
- * GET    /api/admin/contact/messages              — liste paginée des demandes reçues
- * GET    /api/admin/contact/messages/:id          — détail d'une demande + fil de réponses
- * POST   /api/admin/contact/messages/:id/reply    — répondre au demandeur (texte et/ou fichier)
+ * GET    /api/admin/contact/messages              - liste paginée des demandes reçues
+ * GET    /api/admin/contact/messages/:id          - détail d'une demande + fil de réponses
+ * POST   /api/admin/contact/messages/:id/reply    - répondre au demandeur (texte et/ou fichier)
  *                                                     → envoyé depuis le numéro WhatsApp admin
  *                                                       vers le numéro renseigné dans le formulaire
- * PATCH  /api/admin/contact/messages/:id/read     — marquer comme lu
- * GET    /api/admin/contact/unread-count          — nombre de demandes non lues (badge)
+ * PATCH  /api/admin/contact/messages/:id/read     - marquer comme lu
+ * GET    /api/admin/contact/unread-count          - nombre de demandes non lues (badge)
  *
  * Gestion du groupe WhatsApp admin (notifications des nouvelles demandes) :
- * GET    /api/admin/contact/group                 — état du groupe (configuré ? connecté ? membres ?)
- * POST   /api/admin/contact/group                 — créer le groupe (1ère configuration)
- * PATCH  /api/admin/contact/group                 — renommer le groupe
- * POST   /api/admin/contact/group/participants    — ajouter des membres
- * DELETE /api/admin/contact/group/participants    — retirer des membres
- * GET    /api/admin/contact/group/invite-code     — lien d'invitation du groupe
+ * GET    /api/admin/contact/group                 - état du groupe (configuré ? connecté ? membres ?)
+ * POST   /api/admin/contact/group                 - créer le groupe (1ère configuration)
+ * PATCH  /api/admin/contact/group                 - renommer le groupe
+ * POST   /api/admin/contact/group/participants    - ajouter des membres
+ * DELETE /api/admin/contact/group/participants    - retirer des membres
+ * GET    /api/admin/contact/group/invite-code     - lien d'invitation du groupe
  */
 
 import { Router }              from 'express'
@@ -54,7 +54,7 @@ function sanitizePhone(raw: string): string {
 export function adminContactRouter(waManager: WhatsAppManager): Router {
     const router = Router()
 
-    // ── GET /messages — liste paginée ────────────────────────────────────────
+    // ── GET /messages - liste paginée ────────────────────────────────────────
     router.get('/messages', requireAdminAuth, async (req, res) => {
         const page  = Math.max(1, parseInt(req.query['page'] as string || '1', 10))
         const limit = Math.min(50, Math.max(1, parseInt(req.query['limit'] as string || '20', 10)))
@@ -94,7 +94,7 @@ export function adminContactRouter(waManager: WhatsAppManager): Router {
         }
     })
 
-    // ── GET /unread-count — badge ─────────────────────────────────────────────
+    // ── GET /unread-count - badge ─────────────────────────────────────────────
     router.get('/unread-count', requireAdminAuth, async (_req, res) => {
         try {
             const count = await countContactMessagesByStatus('unread')
@@ -105,7 +105,7 @@ export function adminContactRouter(waManager: WhatsAppManager): Router {
         }
     })
 
-    // ── GET /messages/:id — détail + fil de réponses ─────────────────────────
+    // ── GET /messages/:id - détail + fil de réponses ─────────────────────────
     router.get('/messages/:id', requireAdminAuth, async (req, res) => {
         const id = req.params['id'] as string
         try {
@@ -127,7 +127,7 @@ export function adminContactRouter(waManager: WhatsAppManager): Router {
         }
     })
 
-    // ── PATCH /messages/:id/read — marquer comme lu ──────────────────────────
+    // ── PATCH /messages/:id/read - marquer comme lu ──────────────────────────
     router.patch('/messages/:id/read', requireAdminAuth, async (req, res) => {
         const id = req.params['id'] as string
         try {
@@ -144,7 +144,7 @@ export function adminContactRouter(waManager: WhatsAppManager): Router {
         }
     })
 
-    // ── POST /messages/:id/reply — répondre au demandeur via WhatsApp ────────
+    // ── POST /messages/:id/reply - répondre au demandeur via WhatsApp ────────
     router.post('/messages/:id/reply', rateLimit, requireAdminAuth, async (req, res) => {
         const id = req.params['id'] as string
         const body = req.body as { message?: unknown; media?: unknown }
@@ -158,7 +158,7 @@ export function adminContactRouter(waManager: WhatsAppManager): Router {
             if (!contactMessage.phone) {
                 res.status(422).json({
                     success: false,
-                    error: { code: 'NO_PHONE', message: "Cette demande n'a pas de numéro de téléphone associé — impossible d'envoyer une réponse WhatsApp." },
+                    error: { code: 'NO_PHONE', message: "Cette demande n'a pas de numéro de téléphone associé - impossible d'envoyer une réponse WhatsApp." },
                 })
                 return
             }
@@ -230,7 +230,7 @@ export function adminContactRouter(waManager: WhatsAppManager): Router {
             if (!waManager.isReady()) {
                 res.status(503).json({
                     success: false,
-                    error: { code: 'WHATSAPP_NOT_CONNECTED', message: "Le numéro WhatsApp admin n'est pas connecté — impossible d'envoyer la réponse pour le moment." },
+                    error: { code: 'WHATSAPP_NOT_CONNECTED', message: "Le numéro WhatsApp admin n'est pas connecté - impossible d'envoyer la réponse pour le moment." },
                 })
                 return
             }
@@ -240,7 +240,7 @@ export function adminContactRouter(waManager: WhatsAppManager): Router {
             const jid         = `${sanitizePhone(contactMessage.phone)}@s.whatsapp.net`
 
             // On enregistre d'abord la réponse (statut 'sent' par défaut), puis on
-            // corrige son statut si l'envoi WhatsApp échoue réellement — ceci pour
+            // corrige son statut si l'envoi WhatsApp échoue réellement - ceci pour
             // garder une trace de la tentative même en cas d'échec.
             const reply = await createContactReply({
                 contactMessageId: contactMessage.id,
@@ -283,7 +283,7 @@ export function adminContactRouter(waManager: WhatsAppManager): Router {
         }
     })
 
-    // ── GET /group — état du groupe WhatsApp admin ("Messages depuis Contact") ─
+    // ── GET /group - état du groupe WhatsApp admin ("Messages depuis Contact") ─
     router.get('/group', requireAdminAuth, async (_req, res) => {
         try {
             const groupJid = await getSetting(ADMIN_CONTACT_GROUP_KEY)
@@ -318,7 +318,7 @@ export function adminContactRouter(waManager: WhatsAppManager): Router {
         }
     })
 
-    // ── POST /group — créer le groupe WhatsApp admin (première configuration) ─
+    // ── POST /group - créer le groupe WhatsApp admin (première configuration) ─
     router.post('/group', rateLimit, requireAdminAuth, async (req, res) => {
         const body = req.body as { name?: unknown; participants?: unknown }
 
@@ -357,7 +357,7 @@ export function adminContactRouter(waManager: WhatsAppManager): Router {
         if (!waManager.isReady()) {
             res.status(503).json({
                 success: false,
-                error: { code: 'WHATSAPP_NOT_CONNECTED', message: "Le numéro WhatsApp admin n'est pas connecté — impossible de créer le groupe pour le moment." },
+                error: { code: 'WHATSAPP_NOT_CONNECTED', message: "Le numéro WhatsApp admin n'est pas connecté - impossible de créer le groupe pour le moment." },
             })
             return
         }
@@ -386,7 +386,7 @@ export function adminContactRouter(waManager: WhatsAppManager): Router {
         }
     })
 
-    // ── PATCH /group — renommer le groupe ────────────────────────────────────
+    // ── PATCH /group - renommer le groupe ────────────────────────────────────
     router.patch('/group', rateLimit, requireAdminAuth, async (req, res) => {
         const body = req.body as { name?: unknown }
         if (typeof body.name !== 'string' || !body.name.trim()) {
@@ -413,7 +413,7 @@ export function adminContactRouter(waManager: WhatsAppManager): Router {
         }
     })
 
-    // ── POST /group/participants — ajouter des participants ─────────────────
+    // ── POST /group/participants - ajouter des participants ─────────────────
     router.post('/group/participants', rateLimit, requireAdminAuth, async (req, res) => {
         const body = req.body as { participants?: unknown }
         if (!Array.isArray(body.participants) || body.participants.length === 0) {
@@ -451,7 +451,7 @@ export function adminContactRouter(waManager: WhatsAppManager): Router {
         }
     })
 
-    // ── DELETE /group/participants — retirer des participants ───────────────
+    // ── DELETE /group/participants - retirer des participants ───────────────
     router.delete('/group/participants', rateLimit, requireAdminAuth, async (req, res) => {
         const body = req.body as { participants?: unknown }
         if (!Array.isArray(body.participants) || body.participants.length === 0) {
@@ -487,7 +487,7 @@ export function adminContactRouter(waManager: WhatsAppManager): Router {
         }
     })
 
-    // ── GET /group/invite-code — lien d'invitation du groupe ────────────────
+    // ── GET /group/invite-code - lien d'invitation du groupe ────────────────
     router.get('/group/invite-code', requireAdminAuth, async (_req, res) => {
         const groupJid = await getSetting(ADMIN_CONTACT_GROUP_KEY)
         if (!groupJid) {

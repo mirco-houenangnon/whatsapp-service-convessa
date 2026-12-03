@@ -1,5 +1,5 @@
 /**
- * QueueProcessor.ts — Worker FIFO de la file d'attente.
+ * QueueProcessor.ts - Worker FIFO de la file d'attente.
  *
  * - Un seul message envoyé à la fois (aucune concurrence)
  * - Délai aléatoire configurable entre chaque envoi
@@ -67,7 +67,7 @@ export class QueueProcessor {
         if (!this.waManager.isReady()) {
             if (!this.paused) {
                 this.paused = true
-                logger.warn({ component: 'QueueProcessor' }, 'WhatsApp déconnecté — file en pause')
+                logger.warn({ component: 'QueueProcessor' }, 'WhatsApp déconnecté - file en pause')
             }
             this._scheduleNext(5_000)
             return
@@ -75,13 +75,13 @@ export class QueueProcessor {
 
         if (this.paused) {
             this.paused = false
-            logger.info({ component: 'QueueProcessor' }, 'WhatsApp reconnecté — reprise de la file')
+            logger.info({ component: 'QueueProcessor' }, 'WhatsApp reconnecté - reprise de la file')
         }
 
         const msg = await dequeueNext()
 
         if (!msg) {
-            // File vide — polling toutes les 2 secondes
+            // File vide - polling toutes les 2 secondes
             this._scheduleNext(2_000)
             return
         }
@@ -99,14 +99,14 @@ export class QueueProcessor {
             const sock = this.waManager.getSocket()
             if (!sock) throw new Error('Socket indisponible')
 
-            // Résolution du JID WhatsApp — normalizePhone gère le 0 de tête local
+            // Résolution du JID WhatsApp - normalizePhone gère le 0 de tête local
             const cleanRecipient = normalizePhone(msg.recipient)
             const jid             = `${cleanRecipient}@s.whatsapp.net`
             const waResults       = await sock.onWhatsApp(jid)
             const found           = waResults?.[0]
 
             if (!found?.exists) {
-                // Numéro non trouvé sur WhatsApp — échec définitif (pas de retry)
+                // Numéro non trouvé sur WhatsApp - échec définitif (pas de retry)
                 await updateStatus(msg.id, 'failed', {
                     lastError: 'PHONE_NOT_ON_WHATSAPP',
                 })
@@ -141,7 +141,7 @@ export class QueueProcessor {
                 this.io?.emit('queue_update', { messageId: msg.id, status: 'failed', error: errorMsg })
                 logger.warn(
                     { component: 'QueueProcessor', messageId: msg.id, attempts },
-                    'Tentatives épuisées — message abandonné'
+                    'Tentatives épuisées - message abandonné'
                 )
             } else {
                 // Retry avec backoff

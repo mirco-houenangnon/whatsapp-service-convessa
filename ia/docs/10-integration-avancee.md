@@ -221,6 +221,6 @@ def send_appointment_reminder(appointment):
 def on_low_stock(product, quantity):
     client.send_message(
         ADMIN_PHONE,
-        f"Alerte stock : {product.name} — seulement {quantity} unités restantes !"
+        f"Alerte stock : {product.name} - seulement {quantity} unités restantes !"
     )
 ```

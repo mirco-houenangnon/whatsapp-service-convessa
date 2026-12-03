@@ -1,5 +1,5 @@
 /**
- * migrations.ts — Création des tables MySQL au démarrage.
+ * migrations.ts - Création des tables MySQL au démarrage.
  * Idempotent : CREATE TABLE IF NOT EXISTS + ADD COLUMN IF NOT EXISTS.
  * Seed admin automatique si la table convessa_admins est vide.
  */
@@ -375,7 +375,7 @@ const TABLES = [
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`,
 ]
 
-// ── Migrations idempotentes — colonnes ajoutées progressivement ───────────────
+// ── Migrations idempotentes - colonnes ajoutées progressivement ───────────────
 const ALTER_MIGRATIONS = [
     `ALTER TABLE wa_message_queue MODIFY COLUMN message TEXT DEFAULT NULL`,
     `ALTER TABLE wa_message_queue ADD COLUMN IF NOT EXISTS media_type VARCHAR(20) DEFAULT NULL`,
@@ -406,7 +406,7 @@ const ALTER_MIGRATIONS = [
     `ALTER TABLE wa_tenants ADD COLUMN IF NOT EXISTS suspended_at      DATETIME    DEFAULT NULL`,
     // ── Suivi des notifications quota envoyées (anti-spam) ─────────────────────
     `ALTER TABLE wa_tenants ADD COLUMN IF NOT EXISTS notif_sent JSON DEFAULT NULL`,
-    // ── Messagerie "Contact" — espace admin (fil de discussion + suivi) ────────
+    // ── Messagerie "Contact" - espace admin (fil de discussion + suivi) ────────
     `ALTER TABLE contact_messages ADD COLUMN IF NOT EXISTS user_notified_at        DATETIME DEFAULT NULL`,
     `ALTER TABLE contact_messages ADD COLUMN IF NOT EXISTS admin_group_notified_at DATETIME DEFAULT NULL`,
     `ALTER TABLE contact_messages ADD COLUMN IF NOT EXISTS read_at                 DATETIME DEFAULT NULL`,
@@ -450,11 +450,11 @@ export async function runMigrations(): Promise<void> {
         )
         logger.info(
             { component: 'DB', email: ADMIN_EMAIL },
-            '🔐 Admin par défaut créé — CHANGEZ le mot de passe après la première connexion !'
+            '🔐 Admin par défaut créé - CHANGEZ le mot de passe après la première connexion !'
         )
     }
 
-    // ── Nettoyage des sessions dupliquées — garde seulement la plus récente par user ──
+    // ── Nettoyage des sessions dupliquées - garde seulement la plus récente par user ──
     // Supprime les anciens doublons (tous statuts) quand un user en a plusieurs.
     // FIX VULNÉRABILITÉ: Nettoyer AVANT d'ajouter la contrainte UNIQUE.
     await execute(
@@ -470,9 +470,9 @@ export async function runMigrations(): Promise<void> {
     // Si la contrainte existe déjà, la requête échoue silencieusement.
     await execute(
         `ALTER TABLE wa_tenants ADD UNIQUE KEY uq_wa_tenants_user_uid (user_uid)`
-    ).catch(() => { /* contrainte déjà présente ou erreur — ignoré */ })
+    ).catch(() => { /* contrainte déjà présente ou erreur - ignoré */ })
 
-    logger.info({ component: 'DB' }, 'Migrations MySQL OK — tables vérifiées + contraintes appliquées')
+    logger.info({ component: 'DB' }, 'Migrations MySQL OK - tables vérifiées + contraintes appliquées')
 }
 
 // helper exposé pour les stores

@@ -1,5 +1,5 @@
 /**
- * adminAuth.ts — Middleware de protection des routes admin Convessa.
+ * adminAuth.ts - Middleware de protection des routes admin Convessa.
  * Vérifie le JWT admin dans le header Authorization ou le cookie.
  */
 

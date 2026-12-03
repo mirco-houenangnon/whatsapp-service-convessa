@@ -107,7 +107,7 @@
 </head>
 <body>
 
-<h1>🔐 Auth Test — WhatsApp Service</h1>
+<h1>🔐 Auth Test - WhatsApp Service</h1>
 <p class="subtitle">Testez l'authentification Firebase (Google / GitHub) et toutes les routes API</p>
 
 <!-- ── Config ───────────────────────────────────────────────────────────────── -->
@@ -124,7 +124,7 @@
     </div>
   </div>
   <div>
-    <label>Bridge API Key (X-Api-Key) — laisser vide si non définie</label>
+    <label>Bridge API Key (X-Api-Key) - laisser vide si non définie</label>
     <input id="bridgeApiKey" placeholder="optionnel en dev" type="password" />
   </div>
   <div class="status info" id="configStatus">
@@ -252,7 +252,7 @@
   </div>
 </div>
 
-<!-- ── Firebase SDK (module — chargé depuis gstatic, autorisé par le CSP) ─── -->
+<!-- ── Firebase SDK (module - chargé depuis gstatic, autorisé par le CSP) ─── -->
 <script type="module">
   import { initializeApp }
     from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js'
@@ -326,12 +326,12 @@
       $('userInfo').style.display     = 'block'
       $('tokenSection').style.display = 'block'
       $('userPhoto').src              = user.photoURL ?? ''
-      $('userName').textContent       = user.displayName ?? '—'
-      $('userEmail').textContent      = user.email ?? '—'
-      $('userProvider').textContent   = `Provider : ${user.providerData[0]?.providerId ?? '—'}`
+      $('userName').textContent       = user.displayName ?? '-'
+      $('userEmail').textContent      = user.email ?? '-'
+      $('userProvider').textContent   = `Provider : ${user.providerData[0]?.providerId ?? '-'}`
       $('tokenDisplay').textContent   = currentToken
       $('deleteUid').value            = user.uid
-      setStatus('authStatus', 'ok', `✅ Connecté — UID : ${user.uid}`)
+      setStatus('authStatus', 'ok', `✅ Connecté - UID : ${user.uid}`)
     } else {
       currentToken = null
       $('userInfo').style.display     = 'none'

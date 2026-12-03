@@ -1,5 +1,5 @@
 /**
- * adminJwt.ts — Génération et vérification des JWT admin Convessa.
+ * adminJwt.ts - Génération et vérification des JWT admin Convessa.
  *
  * Implémentation manuelle HMAC-SHA256 sans dépendance externe.
  * Format : header.payload.signature (JWT standard)

@@ -89,12 +89,12 @@ export function tenantsRouter(tenantManager: TenantManager): Router {
                 userUid,
             })
 
-            // Démarrer la session WhatsApp — async, le QR sera dispo dans quelques secondes
+            // Démarrer la session WhatsApp - async, le QR sera dispo dans quelques secondes
             tenantManager.createSession(tenant.id).catch((err) => {
                 logger.error({ component: 'API', tenantId: tenant.id, err }, 'Erreur création session tenant')
             })
 
-            logger.info({ component: 'API', tenantId: tenant.id, userUid }, 'Tenant créé (self-service) — téléphone en attente de scan')
+            logger.info({ component: 'API', tenantId: tenant.id, userUid }, 'Tenant créé (self-service) - téléphone en attente de scan')
 
             res.status(201).json({
                 success:  true,
@@ -114,7 +114,7 @@ export function tenantsRouter(tenantManager: TenantManager): Router {
         }
     })
 
-    // ── GET /api/v1/tenants/me — MA session ────────────────────────────────────
+    // ── GET /api/v1/tenants/me - MA session ────────────────────────────────────
     router.get('/tenants/me', requireFirebaseAuth, async (req, res) => {
         const tenant = await getTenantByUserUid(req.firebaseUser!.uid)
 
@@ -140,7 +140,7 @@ export function tenantsRouter(tenantManager: TenantManager): Router {
         })
     })
 
-    // ── GET /api/v1/tenants/me/qr — MON QR code courant ────────────────────────
+    // ── GET /api/v1/tenants/me/qr - MON QR code courant ────────────────────────
     router.get('/tenants/me/qr', rateLimit, requireFirebaseAuth, async (req, res) => {
         const tenant = await getTenantByUserUid(req.firebaseUser!.uid)
 
@@ -166,7 +166,7 @@ export function tenantsRouter(tenantManager: TenantManager): Router {
             res.status(202).json({
                 success: false,
                 status:  'pending_qr',
-                message: 'Session en cours de démarrage — le QR arrivera via Socket.io dans 2-5 secondes.',
+                message: 'Session en cours de démarrage - le QR arrivera via Socket.io dans 2-5 secondes.',
             })
             return
         }
@@ -175,7 +175,7 @@ export function tenantsRouter(tenantManager: TenantManager): Router {
             res.status(202).json({
                 success: false,
                 status:  'pending_qr',
-                message: 'QR code pas encore disponible — réessayez dans 2-3 secondes',
+                message: 'QR code pas encore disponible - réessayez dans 2-3 secondes',
             })
             return
         }
@@ -196,7 +196,7 @@ export function tenantsRouter(tenantManager: TenantManager): Router {
         }
     })
 
-    // ── POST /api/v1/tenants/me/activate — génère MA clé API (après QR scanné) ─
+    // ── POST /api/v1/tenants/me/activate - génère MA clé API (après QR scanné) ─
     // Appelée par le frontend juste après que l'utilisateur ait répondu au
     // prompt "possédez-vous un code de parrainage ?" (avec ou sans code).
     // Sans code → les privilèges du plan gratuit (price = 0) sont appliqués.
@@ -244,7 +244,7 @@ export function tenantsRouter(tenantManager: TenantManager): Router {
         }
     })
 
-    // ── PATCH /api/v1/tenants/me — mettre à jour MA config (webhook, nom) ──────
+    // ── PATCH /api/v1/tenants/me - mettre à jour MA config (webhook, nom) ──────
     router.patch('/tenants/me', rateLimit, requireFirebaseAuth, async (req, res) => {
         const tenant = await getTenantByUserUid(req.firebaseUser!.uid)
 
@@ -310,7 +310,7 @@ export function tenantsRouter(tenantManager: TenantManager): Router {
         }
     })
 
-    // ── GET /api/v1/tenants/me/api-key — MA clé API complète ───────────────────
+    // ── GET /api/v1/tenants/me/api-key - MA clé API complète ───────────────────
     router.get('/tenants/me/api-key', requireFirebaseAuth, async (req, res) => {
         const tenant = await getTenantByUserUid(req.firebaseUser!.uid)
 
@@ -323,7 +323,7 @@ export function tenantsRouter(tenantManager: TenantManager): Router {
         if (!apiKey) {
             res.status(404).json({
                 success: false,
-                error: { code: 'API_KEY_NOT_FOUND', message: 'Aucune clé API — scannez d\'abord votre QR code' },
+                error: { code: 'API_KEY_NOT_FOUND', message: 'Aucune clé API - scannez d\'abord votre QR code' },
             })
             return
         }
@@ -337,7 +337,7 @@ export function tenantsRouter(tenantManager: TenantManager): Router {
         })
     })
 
-    // ── DELETE /api/v1/tenants/me — déconnecter MA session ──────────────────────
+    // ── DELETE /api/v1/tenants/me - déconnecter MA session ──────────────────────
     router.delete('/tenants/me', requireFirebaseAuth, async (req, res) => {
         const tenant = await getTenantByUserUid(req.firebaseUser!.uid)
 
@@ -357,7 +357,7 @@ export function tenantsRouter(tenantManager: TenantManager): Router {
         }
     })
 
-    // ── GET /api/v1/tenants/me/logs — historique des messages envoyés ──────────
+    // ── GET /api/v1/tenants/me/logs - historique des messages envoyés ──────────
     router.get('/tenants/me/logs', rateLimit, requireFirebaseAuth, async (req, res) => {
         const tenant = await getTenantByUserUid(req.firebaseUser!.uid)
         if (!tenant) {
@@ -387,7 +387,7 @@ export function tenantsRouter(tenantManager: TenantManager): Router {
         })
     })
 
-    // ── POST /api/v1/tenants/me/webhook/test — tester l'URL du webhook ─────────
+    // ── POST /api/v1/tenants/me/webhook/test - tester l'URL du webhook ─────────
     router.post('/tenants/me/webhook/test', rateLimit, requireFirebaseAuth, async (req, res) => {
         const tenant = await getTenantByUserUid(req.firebaseUser!.uid)
         if (!tenant) {
@@ -418,7 +418,7 @@ export function tenantsRouter(tenantManager: TenantManager): Router {
                 success:    true,
                 statusCode: response.status,
                 ok:         response.ok,
-                message:    response.ok ? 'Webhook joignable — réponse reçue' : `Le webhook a répondu avec HTTP ${response.status}`,
+                message:    response.ok ? 'Webhook joignable - réponse reçue' : `Le webhook a répondu avec HTTP ${response.status}`,
             })
         } catch (err: unknown) {
             const msg = err instanceof Error ? err.message : 'Erreur inconnue'
@@ -426,12 +426,12 @@ export function tenantsRouter(tenantManager: TenantManager): Router {
             res.status(200).json({
                 success:  false,
                 ok:       false,
-                message:  isTimeout ? 'Timeout — le webhook n\'a pas répondu en 8 secondes' : `Impossible de joindre le webhook : ${msg}`,
+                message:  isTimeout ? 'Timeout - le webhook n\'a pas répondu en 8 secondes' : `Impossible de joindre le webhook : ${msg}`,
             })
         }
     })
 
-    // ── GET /api/v1/tenants/me/webhook/logs — historique des appels webhook ─────
+    // ── GET /api/v1/tenants/me/webhook/logs - historique des appels webhook ─────
     router.get('/tenants/me/webhook/logs', rateLimit, requireFirebaseAuth, async (req, res) => {
         const tenant = await getTenantByUserUid(req.firebaseUser!.uid)
         if (!tenant) {
@@ -458,7 +458,7 @@ export function tenantsRouter(tenantManager: TenantManager): Router {
         })
     })
 
-    // ── GET /api/v1/tenants/me/webhooks — lister mes webhooks ──────────────────
+    // ── GET /api/v1/tenants/me/webhooks - lister mes webhooks ──────────────────
     router.get('/tenants/me/webhooks', requireFirebaseAuth, async (req, res) => {
         const tenant = await getTenantByUserUid(req.firebaseUser!.uid)
         if (!tenant) { res.status(404).json({ success: false, error: { code: 'TENANT_NOT_FOUND', message: 'Aucune session' } }); return }
@@ -466,7 +466,7 @@ export function tenantsRouter(tenantManager: TenantManager): Router {
         res.json({ success: true, webhooks, availableEvents: ALL_EVENTS })
     })
 
-    // ── POST /api/v1/tenants/me/webhooks — créer un webhook ────────────────────
+    // ── POST /api/v1/tenants/me/webhooks - créer un webhook ────────────────────
     router.post('/tenants/me/webhooks', rateLimit, requireFirebaseAuth, async (req, res) => {
         const tenant = await getTenantByUserUid(req.firebaseUser!.uid)
         if (!tenant) { res.status(404).json({ success: false, error: { code: 'TENANT_NOT_FOUND', message: 'Aucune session' } }); return }
@@ -507,7 +507,7 @@ export function tenantsRouter(tenantManager: TenantManager): Router {
         res.status(201).json({ success: true, webhook })
     })
 
-    // ── PATCH /api/v1/tenants/me/webhooks/:webhookId — modifier un webhook ──────
+    // ── PATCH /api/v1/tenants/me/webhooks/:webhookId - modifier un webhook ──────
     router.patch('/tenants/me/webhooks/:webhookId', rateLimit, requireFirebaseAuth, async (req, res) => {
         const tenant = await getTenantByUserUid(req.firebaseUser!.uid)
         if (!tenant) { res.status(404).json({ success: false, error: { code: 'TENANT_NOT_FOUND', message: 'Aucune session' } }); return }
@@ -547,7 +547,7 @@ export function tenantsRouter(tenantManager: TenantManager): Router {
         res.json({ success: true, webhook: updated })
     })
 
-    // ── DELETE /api/v1/tenants/me/webhooks/:webhookId — supprimer un webhook ───
+    // ── DELETE /api/v1/tenants/me/webhooks/:webhookId - supprimer un webhook ───
     router.delete('/tenants/me/webhooks/:webhookId', requireFirebaseAuth, async (req, res) => {
         const tenant = await getTenantByUserUid(req.firebaseUser!.uid)
         if (!tenant) { res.status(404).json({ success: false, error: { code: 'TENANT_NOT_FOUND', message: 'Aucune session' } }); return }
@@ -561,7 +561,7 @@ export function tenantsRouter(tenantManager: TenantManager): Router {
         res.json({ success: true, message: 'Webhook supprimé' })
     })
 
-    // ── POST /api/v1/tenants/me/webhooks/:webhookId/test — tester un webhook ───
+    // ── POST /api/v1/tenants/me/webhooks/:webhookId/test - tester un webhook ───
     router.post('/tenants/me/webhooks/:webhookId/test', rateLimit, requireFirebaseAuth, async (req, res) => {
         const tenant = await getTenantByUserUid(req.firebaseUser!.uid)
         if (!tenant) { res.status(404).json({ success: false, error: { code: 'TENANT_NOT_FOUND', message: 'Aucune session' } }); return }
@@ -577,7 +577,7 @@ export function tenantsRouter(tenantManager: TenantManager): Router {
     })
 
     // ═══════════════════════════════════════════════════════════════════════
-    // BACKOFFICE ADMIN — clé Bridge (X-Api-Key), jamais utilisé par le frontend tenant
+    // BACKOFFICE ADMIN - clé Bridge (X-Api-Key), jamais utilisé par le frontend tenant
     // ═══════════════════════════════════════════════════════════════════════
 
     // ── GET /api/v1/tenants/:id ───────────────────────────────────────────────
@@ -622,7 +622,7 @@ export function tenantsRouter(tenantManager: TenantManager): Router {
         }
     })
 
-    // ── GET /api/v1/tenants — liste complète (admin uniquement) ─────────────────
+    // ── GET /api/v1/tenants - liste complète (admin uniquement) ─────────────────
     router.get('/tenants', requireApiKey, async (_req, res) => {
         const tenants = await listTenants()
         res.json({

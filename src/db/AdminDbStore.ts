@@ -1,9 +1,9 @@
 /**
- * AdminDbStore.ts — CRUD générique sécurisé sur les tables whitelistées
+ * AdminDbStore.ts - CRUD générique sécurisé sur les tables whitelistées
  * (voir schemaMeta.ts). Aucun identifiant SQL n'est jamais construit à
  * partir d'une entrée utilisateur sans passer par cette whitelist.
  *
- * Base de données : MySQL (mysql2) — placeholders `?`, backtick pour
+ * Base de données : MySQL (mysql2) - placeholders `?`, backtick pour
  * les identifiants, pas de RETURNING (on re-lit après UPDATE/INSERT).
  */
 
@@ -120,7 +120,7 @@ export async function updateRow(
         [...setParams, ...pkParams]
     )
 
-    // MySQL n'a pas RETURNING — on relit la ligne mise à jour
+    // MySQL n'a pas RETURNING - on relit la ligne mise à jour
     const updated = await fetchRowByPk(table, pkValues)
     if (!updated) throw new AdminDbError('NOT_FOUND', 'Ligne introuvable après mise à jour')
     return maskSensitive(table, updated)
@@ -149,7 +149,7 @@ export async function insertRow(tableName: string, values: Record<string, unknow
         params
     )
 
-    // Récupérer la ligne insérée — pour AUTO_INCREMENT on utilise insertId, sinon PK fournie
+    // Récupérer la ligne insérée - pour AUTO_INCREMENT on utilise insertId, sinon PK fournie
     let pkValues: unknown[]
     if (table.pk.length === 1 && result.insertId) {
         pkValues = [result.insertId]

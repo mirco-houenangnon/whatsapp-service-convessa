@@ -33,7 +33,7 @@ Une fois le QR code scanné, la page se met à jour automatiquement et affiche l
 |--------|---------------|
 | `pending_qr` | En attente du scan du QR code |
 | `connected` | WhatsApp connecté et actif |
-| `disconnected` | Déconnecté — reconnecter nécessaire |
+| `disconnected` | Déconnecté - reconnecter nécessaire |
 | `banned` | Numéro banni par WhatsApp |
 
 ## Obtenir sa clé API
@@ -42,7 +42,7 @@ Après connexion de WhatsApp, une clé API est générée automatiquement.
 
 1. Allez dans [Accéder à mes sessions](/sessions)
 2. Cliquez sur "Générer ma clé API"
-3. **Copiez et conservez la clé** — elle ne sera affichée qu'une seule fois
+3. **Copiez et conservez la clé** - elle ne sera affichée qu'une seule fois
 4. Cette clé est nécessaire pour toutes vos requêtes API
 
 Format d'une clé API CONVESSA : `pk_convessa_xxxxxxxxxxxxxxxxxxxx`
@@ -61,7 +61,7 @@ Si la session expire (après inactivité prolongée ou redémarrage du serveur),
 
 ### Le QR code tourne en boucle / spinner infini
 
-Attendez quelques secondes — le serveur génère un nouveau QR code toutes les 20 secondes. Si le problème persiste plus d'une minute, rafraîchissez la page et réessayez.
+Attendez quelques secondes - le serveur génère un nouveau QR code toutes les 20 secondes. Si le problème persiste plus d'une minute, rafraîchissez la page et réessayez.
 
 ### "Session expirée"
 

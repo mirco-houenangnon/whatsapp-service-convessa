@@ -1,5 +1,5 @@
 /**
- * auth.ts — Routes d'authentification multiplateforme.
+ * auth.ts - Routes d'authentification multiplateforme.
  *
  * Providers supportés :
  *   - google.com  (Firebase OAuth)
@@ -7,9 +7,9 @@
  *   - phone       (OTP WhatsApp maison)
  *
  * Règles métier fondamentales :
- *   1. Un seul compte par identité — email, téléphone OU empreinte d'appareil
- *   2. L'empreinte d'appareil est vérifiée à l'inscription — bloque si déjà liée
- *   3. La connexion est toujours possible — l'appareil est loggué mais jamais bloqué
+ *   1. Un seul compte par identité - email, téléphone OU empreinte d'appareil
+ *   2. L'empreinte d'appareil est vérifiée à l'inscription - bloque si déjà liée
+ *   3. La connexion est toujours possible - l'appareil est loggué mais jamais bloqué
  *   4. L'empreinte est collectée sur chaque requête (inscription + connexion)
  */
 
@@ -68,7 +68,7 @@ export function authRouter(waManager: WhatsAppManager): Router {
         async (req, res) => {
             const decoded = req.firebaseUser!
 
-            // ── Device fingerprint — obligatoire, non contournable ─────────────
+            // ── Device fingerprint - obligatoire, non contournable ─────────────
             let device: Awaited<ReturnType<typeof upsertDevice>>['device']
             try {
                 const fp   = extractFingerprint(req)
@@ -92,7 +92,7 @@ export function authRouter(waManager: WhatsAppManager): Router {
                 }
             } catch (deviceErr) {
                 // Si le device ne peut pas être traité → on bloque (fail-secure)
-                logger.error({ component: 'Auth', err: deviceErr }, 'Erreur device fingerprint — accès refusé')
+                logger.error({ component: 'Auth', err: deviceErr }, 'Erreur device fingerprint - accès refusé')
                 res.status(500).json({ success: false, error: { code: 'DEVICE_ERROR', message: 'Impossible de vérifier l\'appareil. Réessayez.' } })
                 return
             }
@@ -147,7 +147,7 @@ export function authRouter(waManager: WhatsAppManager): Router {
                         })
                         await linkDeviceToUser(device.id, user.uid)
                     } catch (sessionErr) {
-                        logger.warn({ component: 'Auth', err: sessionErr }, 'Erreur log session — ignorée')
+                        logger.warn({ component: 'Auth', err: sessionErr }, 'Erreur log session - ignorée')
                     }
                 }
 
@@ -183,7 +183,7 @@ export function authRouter(waManager: WhatsAppManager): Router {
                         success: false,
                         error: {
                             code:    'USER_NOT_FOUND',
-                            message: "Utilisateur non trouvé — appelez POST /auth/verify d'abord",
+                            message: "Utilisateur non trouvé - appelez POST /auth/verify d'abord",
                         },
                     })
                     return
@@ -217,7 +217,7 @@ export function authRouter(waManager: WhatsAppManager): Router {
         }
     })
 
-    // ── GET /api/v1/auth/users — Admin ────────────────────────────────────────
+    // ── GET /api/v1/auth/users - Admin ────────────────────────────────────────
     router.get('/auth/users', requireApiKey, async (req, res) => {
         const page     = Math.max(1, parseInt(req.query['page']  as string, 10) || 1)
         const limit    = Math.min(100, Math.max(1, parseInt(req.query['limit'] as string, 10) || 20))
@@ -245,7 +245,7 @@ export function authRouter(waManager: WhatsAppManager): Router {
         }
     })
 
-    // ── DELETE /api/v1/auth/users/:uid — Admin ────────────────────────────────
+    // ── DELETE /api/v1/auth/users/:uid - Admin ────────────────────────────────
     router.delete('/auth/users/:uid', requireApiKey, async (req, res) => {
         const { uid } = req.params
 
@@ -319,7 +319,7 @@ export function authRouter(waManager: WhatsAppManager): Router {
                 success: false,
                 error: {
                     code:    'VALIDATION_ERROR',
-                    message: 'Format de numéro invalide — chiffres uniquement, indicatif international (ex: 22960000000)',
+                    message: 'Format de numéro invalide - chiffres uniquement, indicatif international (ex: 22960000000)',
                 },
             })
             return
@@ -339,7 +339,7 @@ export function authRouter(waManager: WhatsAppManager): Router {
                 if (blocked.blocked) {
                     logger.warn(
                         { component: 'Auth', fingerprintHash: fp.fingerprintHash.slice(0, 12) },
-                        'Appareil bloqué — inscription refusée'
+                        'Appareil bloqué - inscription refusée'
                     )
                     res.status(403).json({
                         success: false,
@@ -356,7 +356,7 @@ export function authRouter(waManager: WhatsAppManager): Router {
                 if (registeredUid !== null) {
                     logger.warn(
                         { component: 'Auth', fingerprintHash: fp.fingerprintHash.slice(0, 12), registeredUid },
-                        'Appareil déjà enregistré — inscription bloquée'
+                        'Appareil déjà enregistré - inscription bloquée'
                     )
                     res.status(409).json({
                         success: false,
@@ -369,7 +369,7 @@ export function authRouter(waManager: WhatsAppManager): Router {
                 }
             } catch (deviceErr) {
                 // Fail-secure : si le device ne peut pas être vérifié → bloquer l'inscription
-                logger.error({ component: 'Auth', err: deviceErr }, 'Erreur device fingerprint — inscription bloquée')
+                logger.error({ component: 'Auth', err: deviceErr }, 'Erreur device fingerprint - inscription bloquée')
                 res.status(500).json({ success: false, error: { code: 'DEVICE_ERROR', message: 'Impossible de vérifier l\'appareil. Réessayez.' } })
                 return
             }
@@ -399,7 +399,7 @@ export function authRouter(waManager: WhatsAppManager): Router {
                         meta:     { phone: maskPhone(phone) },
                     })
                 } catch (sessionErr) {
-                    logger.warn({ component: 'Auth', err: sessionErr }, 'Erreur log session — ignorée')
+                    logger.warn({ component: 'Auth', err: sessionErr }, 'Erreur log session - ignorée')
                 }
             }
 
@@ -412,18 +412,18 @@ export function authRouter(waManager: WhatsAppManager): Router {
             const sent    = await sendOtpViaWhatsApp(waManager, phone, message)
 
             if (!sent) {
-                logger.warn({ component: 'Auth/OTP', phone: maskPhone(phone) }, 'WhatsApp non connecté — OTP non envoyé')
+                logger.warn({ component: 'Auth/OTP', phone: maskPhone(phone) }, 'WhatsApp non connecté - OTP non envoyé')
                 if (config.isProd) {
                     res.status(503).json({
                         success: false,
                         error: {
                             code:    'WHATSAPP_UNAVAILABLE',
-                            message: "Impossible d'envoyer le code — service WhatsApp non connecté",
+                            message: "Impossible d'envoyer le code - service WhatsApp non connecté",
                         },
                     })
                     return
                 }
-                logger.info({ component: 'Auth/OTP', phone: maskPhone(phone), otpCode }, 'DEV — OTP généré (WhatsApp off)')
+                logger.info({ component: 'Auth/OTP', phone: maskPhone(phone), otpCode }, 'DEV - OTP généré (WhatsApp off)')
             }
 
             logger.info({ component: 'Auth/OTP', phone: maskPhone(phone) }, 'OTP inscription envoyé')
@@ -446,7 +446,7 @@ export function authRouter(waManager: WhatsAppManager): Router {
 
     // ── POST /api/v1/auth/phone/verify-otp ───────────────────────────────────
     /**
-     * Vérification OTP après inscription — crée le compte Firebase + profil DB.
+     * Vérification OTP après inscription - crée le compte Firebase + profil DB.
      *
      * Utilise createUser (pas upsertUser) pour distinguer création vs existence.
      * Si status === 'exists' → c'est en réalité une connexion.
@@ -505,7 +505,7 @@ export function authRouter(waManager: WhatsAppManager): Router {
                     return
                 }
             } catch (deviceErr) {
-                logger.error({ component: 'Auth/OTP', err: deviceErr }, 'Erreur device fingerprint — bloqué fail-secure')
+                logger.error({ component: 'Auth/OTP', err: deviceErr }, 'Erreur device fingerprint - bloqué fail-secure')
                 res.status(500).json({ success: false, error: { code: 'DEVICE_ERROR', message: 'Impossible de vérifier l\'appareil. Réessayez.' } })
                 return
             }
@@ -516,9 +516,9 @@ export function authRouter(waManager: WhatsAppManager): Router {
             if (otpResult !== 'valid') {
                 const messages: Record<string, string> = {
                     invalid:   'Code incorrect',
-                    expired:   'Code expiré — demandez un nouveau code',
-                    exceeded:  'Trop de tentatives — demandez un nouveau code',
-                    not_found: 'Aucun code en attente pour ce numéro — commencez par /auth/phone/register',
+                    expired:   'Code expiré - demandez un nouveau code',
+                    exceeded:  'Trop de tentatives - demandez un nouveau code',
+                    not_found: 'Aucun code en attente pour ce numéro - commencez par /auth/phone/register',
                 }
                 res.status(otpResult === 'invalid' ? 400 : 410).json({
                     success: false,
@@ -592,7 +592,7 @@ export function authRouter(waManager: WhatsAppManager): Router {
                             provider: 'phone',
                         })
                     } catch (sessionErr) {
-                        logger.warn({ component: 'Auth/OTP', err: sessionErr }, 'Erreur log session — ignorée')
+                        logger.warn({ component: 'Auth/OTP', err: sessionErr }, 'Erreur log session - ignorée')
                     }
                 }
 
@@ -616,7 +616,7 @@ export function authRouter(waManager: WhatsAppManager): Router {
                             provider: 'phone',
                         })
                     } catch (sessionErr) {
-                        logger.warn({ component: 'Auth/OTP', err: sessionErr }, 'Erreur log session — ignorée')
+                        logger.warn({ component: 'Auth/OTP', err: sessionErr }, 'Erreur log session - ignorée')
                     }
                 }
 
@@ -701,7 +701,7 @@ export function authRouter(waManager: WhatsAppManager): Router {
                 // 2. Récupérer le compte lié à cet appareil (s'il existe)
                 deviceRegisteredUid = await getDeviceRegisteredUid(fp.fingerprintHash)
             } catch (deviceErr) {
-                logger.error({ component: 'Auth/OTP', err: deviceErr }, 'Erreur device fingerprint — login bloqué fail-secure')
+                logger.error({ component: 'Auth/OTP', err: deviceErr }, 'Erreur device fingerprint - login bloqué fail-secure')
                 res.status(500).json({ success: false, error: { code: 'DEVICE_ERROR', message: 'Impossible de vérifier l\'appareil. Réessayez.' } })
                 return
             }
@@ -753,7 +753,7 @@ export function authRouter(waManager: WhatsAppManager): Router {
                         meta:     { phone: maskPhone(phone) },
                     })
                 } catch (sessionErr) {
-                    logger.warn({ component: 'Auth/OTP', err: sessionErr }, 'Erreur log session — ignorée')
+                    logger.warn({ component: 'Auth/OTP', err: sessionErr }, 'Erreur log session - ignorée')
                 }
             }
 
@@ -773,7 +773,7 @@ export function authRouter(waManager: WhatsAppManager): Router {
             }
 
             if (!sent) {
-                logger.info({ component: 'Auth/OTP', phone: maskPhone(phone), otpCode }, 'DEV — OTP login (WhatsApp off)')
+                logger.info({ component: 'Auth/OTP', phone: maskPhone(phone), otpCode }, 'DEV - OTP login (WhatsApp off)')
             }
 
             logger.info({ component: 'Auth/OTP', phone: maskPhone(phone) }, 'OTP connexion envoyé')
@@ -854,7 +854,7 @@ export function authRouter(waManager: WhatsAppManager): Router {
                     return
                 }
             } catch (deviceErr) {
-                logger.error({ component: 'Auth/OTP', err: deviceErr }, 'Erreur device fingerprint — login/verify bloqué fail-secure')
+                logger.error({ component: 'Auth/OTP', err: deviceErr }, 'Erreur device fingerprint - login/verify bloqué fail-secure')
                 res.status(500).json({ success: false, error: { code: 'DEVICE_ERROR', message: 'Impossible de vérifier l\'appareil. Réessayez.' } })
                 return
             }
@@ -865,8 +865,8 @@ export function authRouter(waManager: WhatsAppManager): Router {
             if (otpResult !== 'valid') {
                 const messages: Record<string, string> = {
                     invalid:   'Code incorrect',
-                    expired:   'Code expiré — demandez un nouveau code',
-                    exceeded:  'Trop de tentatives — demandez un nouveau code',
+                    expired:   'Code expiré - demandez un nouveau code',
+                    exceeded:  'Trop de tentatives - demandez un nouveau code',
                     not_found: 'Aucun code en attente pour ce numéro',
                 }
                 res.status(otpResult === 'invalid' ? 400 : 410).json({
@@ -917,7 +917,7 @@ export function authRouter(waManager: WhatsAppManager): Router {
                         provider: 'phone',
                     })
                 } catch (sessionErr) {
-                    logger.warn({ component: 'Auth/OTP', err: sessionErr }, 'Erreur log session — ignorée')
+                    logger.warn({ component: 'Auth/OTP', err: sessionErr }, 'Erreur log session - ignorée')
                 }
             }
 

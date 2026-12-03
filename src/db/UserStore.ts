@@ -1,5 +1,5 @@
 /**
- * UserStore.ts — Utilisateurs Firebase — MySQL.
+ * UserStore.ts - Utilisateurs Firebase - MySQL.
  */
 
 import { query, execute } from './connection.js'

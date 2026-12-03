@@ -1,5 +1,5 @@
 /**
- * auth.ts — Middleware d'authentification par clé API.
+ * auth.ts - Middleware d'authentification par clé API.
  * Comparaison en temps constant pour éviter les timing attacks.
  */
 

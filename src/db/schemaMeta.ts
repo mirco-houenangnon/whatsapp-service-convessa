@@ -1,5 +1,5 @@
 /**
- * schemaMeta.ts — Whitelist des tables/colonnes exposées au DB Browser admin.
+ * schemaMeta.ts - Whitelist des tables/colonnes exposées au DB Browser admin.
  *
  * IMPORTANT SÉCURITÉ : AdminDbStore n'exécute jamais de SQL avec un nom de
  * table/colonne venant directement de la requête HTTP. Tout identifiant est
@@ -14,7 +14,7 @@ export interface ColumnMeta {
     type:       ColType
     /** Colonne sensible : jamais renvoyée en clair, jamais éditable via l'UI générique. */
     sensitive?: boolean
-    /** Valeur générée par la base (AUTO_INCREMENT/DEFAULT) — masquée à la création. */
+    /** Valeur générée par la base (AUTO_INCREMENT/DEFAULT) - masquée à la création. */
     generated?: boolean
     /** Colonne obligatoire à la création. */
     required?:  boolean

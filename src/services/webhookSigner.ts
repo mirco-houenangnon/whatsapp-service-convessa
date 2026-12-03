@@ -1,5 +1,5 @@
 /**
- * webhookSigner.ts — Signature HMAC SHA-256 des webhooks sortants pour garantir l'authenticité.
+ * webhookSigner.ts - Signature HMAC SHA-256 des webhooks sortants pour garantir l'authenticité.
  */
 
 import { createHmac } from 'crypto'

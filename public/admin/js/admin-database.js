@@ -1,5 +1,5 @@
 ﻿  // --------------------------------------------------------------------------------------------------------------------------------------------
-  // ONGLET "BASE DE DONNÉES" — DB Browser générique + Gestion de profils
+  // ONGLET "BASE DE DONNÉES" - DB Browser générique + Gestion de profils
   // --------------------------------------------------------------------------------------------------------------------------------------------
   (function () {
     const state = {
@@ -163,7 +163,7 @@
       dbRowModalPk = pkValues || null;
 
       document.getElementById('dbRowModalTitle').textContent = mode === 'create'
-        ? `Nouvelle ligne — ${meta.label}` : `Éditer — ${meta.label}`;
+        ? `Nouvelle ligne - ${meta.label}` : `Éditer - ${meta.label}`;
 
       let row = {};
       if (mode === 'edit') {
@@ -285,7 +285,7 @@
               ? '<span class="user-badge" style="background:linear-gradient(135deg,#fee2e2,#fecaca);color:#991b1b;border:1px solid #fca5a5;">🛡 Admin</span>'
               : `<span class="user-badge ${p.active ? 'active' : 'inactive'}">${p.active ? 'Actif' : 'Inactif'}</span>`;
             const tenantsBadge = isAdmin
-              ? '<span style="font-size:0.8rem;color:#667781;">—</span>'
+              ? '<span style="font-size:0.8rem;color:#667781;">-</span>'
               : `<span style="font-weight:600;">${p.tenants_count}</span>`;
             return `
             <tr class="profile-row" onclick="__openProfile('${esc(p.uid)}')">
@@ -297,7 +297,7 @@
                 </div>
               </td>
               <td class="contact-info">
-                <span class="contact-item">${esc(p.email || '—')}</span>
+                <span class="contact-item">${esc(p.email || '-')}</span>
                 <span class="contact-item">${esc(maskPhone(p.phone))}</span>
               </td>
               <td>${tenantsBadge}</td>
@@ -450,7 +450,7 @@
       let fieldsHtml = fields.map(f => {
         const valDisplay = f.sensitive
           ? '<span style="color:#b45309;font-style:italic;">•••••• (protégé)</span>'
-          : (f.value == null ? '<span style="color:#c0c6cc;">—</span>' : esc(String(f.value)));
+          : (f.value == null ? '<span style="color:#c0c6cc;">-</span>' : esc(String(f.value)));
 
         if (f.editable) {
           const rawEnc = esc(JSON.stringify(f.value === undefined ? null : (acc[f.col] ?? null)));
@@ -528,7 +528,7 @@
       const meta   = tableMetaByName(table);
       const col    = meta.columns.find(c => c.name === column);
 
-      document.getElementById('fieldEditModalTitle').textContent = `${meta.label} — ${colLabel(column)}`;
+      document.getElementById('fieldEditModalTitle').textContent = `${meta.label} - ${colLabel(column)}`;
       const body = document.getElementById('fieldEditFormBody');
 
       // On repart toujours de la valeur brute (non formatée) stockée dans data-raw,

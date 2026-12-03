@@ -1,10 +1,10 @@
 """
-ingest.py — Indexation du projet dans la base vectorielle (Chroma).
+ingest.py - Indexation du projet dans la base vectorielle (Chroma).
 
 Deux sources, avec une priorité différente au moment de la réponse :
   - "doc"  : fichiers Markdown de la documentation publique (frontend/public/docs)
   - "code" : fichiers source du backend (routes, services...) pour les questions
-             plus techniques. Le contenu des tables sensibles n'est JAMAIS ici —
+             plus techniques. Le contenu des tables sensibles n'est JAMAIS ici -
              ceci indexe uniquement le CODE, pas les données de la base.
 
 Sécurité : certains fichiers sont explicitement exclus car ils peuvent contenir
@@ -31,7 +31,7 @@ EXCLUDED_PATTERNS = (
     ".pem", ".key", "node_modules", ".git",
 )
 
-CHUNK_SIZE = 1600      # caractères par morceau — assez grand pour garder un bloc d'exemple de code entier
+CHUNK_SIZE = 1600      # caractères par morceau - assez grand pour garder un bloc d'exemple de code entier
 CHUNK_OVERLAP = 200    # chevauchement pour ne pas couper une idée en deux
 
 
@@ -162,7 +162,7 @@ def _remove_file(collection, path: Path, base_dir: str):
 
 
 def index_all(collection) -> None:
-    """Indexation complète de la documentation — appelée au démarrage du service."""
+    """Indexation complète de la documentation - appelée au démarrage du service."""
     count = 0
     for path in _iter_files(settings.docs_path, DOC_EXTENSIONS):
         _index_file(collection, path, "doc", settings.docs_path)

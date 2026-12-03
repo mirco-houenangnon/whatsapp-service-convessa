@@ -1,5 +1,5 @@
 /**
- * TenantStore.ts — CRUD des tenants — MySQL.
+ * TenantStore.ts - CRUD des tenants - MySQL.
  */
 
 import { v4 as uuidv4 }      from 'uuid'
@@ -112,9 +112,9 @@ export async function getTenantByPhone(phone: string): Promise<Tenant | null> {
 }
 
 export async function getTenantByUserUid(userUid: string): Promise<Tenant | null> {
-    // FIX VULNÉRABILITÉ: Inclure 'revoked' dans la recherche — un utilisateur avec
+    // FIX VULNÉRABILITÉ: Inclure 'revoked' dans la recherche - un utilisateur avec
     // une session révoquée ne doit pas pouvoir créer un nouveau compte.
-    // Anciennement: status IN ('pending_qr','connected','disconnected') — oubliait 'revoked'
+    // Anciennement: status IN ('pending_qr','connected','disconnected') - oubliait 'revoked'
     const rows = await query<TenantRow>(
         `SELECT * FROM wa_tenants WHERE user_uid = ? ORDER BY created_at DESC LIMIT 1`,
         [userUid]

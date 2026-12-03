@@ -1,5 +1,5 @@
 /**
- * SocketGateway.ts — Gestion Socket.io avec authentification au handshake.
+ * SocketGateway.ts - Gestion Socket.io avec authentification au handshake.
  * Supporte les événements admin (numéro fixe) et tenant (multi-sessions).
  */
 
@@ -42,7 +42,7 @@ export class SocketGateway {
             // Le dashboard admin (public/index.html) est un panneau opérateur,
             // pas un client tenant : s'il est activé (ENABLE_DASHBOARD=true),
             // on l'autorise sans token QUEL QUE SOIT l'environnement.
-            // ⚠️ Avant : `config.enableDashboard && !config.isProd` — cette
+            // ⚠️ Avant : `config.enableDashboard && !config.isProd` - cette
             // condition était TOUJOURS fausse en production, donc le socket
             // du dashboard était systématiquement rejeté dès que BRIDGE_API_KEY
             // était défini (obligatoire en prod) → aucun QR ne pouvait jamais
@@ -135,7 +135,7 @@ export class SocketGateway {
                 this.io.emit('subscription_activated', { tenantId, ...(typeof data === 'object' ? data : {}) })
             }
 
-            // Statut final d'un message tenant (sent/failed) — émis par send.ts
+            // Statut final d'un message tenant (sent/failed) - émis par send.ts
             // une fois que Baileys a réellement résolu l'envoi. Découple le
             // résultat réel de la réponse HTTP immédiate de POST /api/v1/send.
             const onMessageStatus = (tenantId: string, data: unknown) => {

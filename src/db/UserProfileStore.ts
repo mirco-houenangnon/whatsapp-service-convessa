@@ -1,5 +1,5 @@
 /**
- * UserProfileStore.ts — Vue « profil » agrégée pour l'admin : rassemble,
+ * UserProfileStore.ts - Vue « profil » agrégée pour l'admin : rassemble,
  * pour un utilisateur (auth_users.uid) OU un admin (convessa_admins.id),
  * toutes les lignes qui lui appartiennent dans les différentes tables, permet
  * d'éditer un champ précis et de tout supprimer d'un seul geste.
@@ -7,7 +7,7 @@
  * Les profils admins utilisent le préfixe "admin:" devant leur id numérique
  * (ex: "admin:1") pour les distinguer des UIDs Firebase dans l'URL.
  *
- * Base de données : MySQL (mysql2) — placeholders `?`, IN (?) avec tableaux.
+ * Base de données : MySQL (mysql2) - placeholders `?`, IN (?) avec tableaux.
  */
 
 import { getPool, query } from './connection.js'
@@ -101,7 +101,7 @@ export interface ProfileDetail {
     payments: Record<string, unknown>[]
     devices:  Record<string, unknown>[]
     securityLogs: Record<string, unknown>[]
-    /** Session Baileys de l'admin (id = 'admin') — uniquement pour profile_type='admin' */
+    /** Session Baileys de l'admin (id = 'admin') - uniquement pour profile_type='admin' */
     adminSession: Record<string, unknown> | null
 }
 
@@ -155,7 +155,7 @@ export async function getProfile(uid: string): Promise<ProfileDetail | null> {
     const tenants   = await query('SELECT * FROM wa_tenants WHERE user_uid = ? ORDER BY created_at DESC', [uid])
     const tenantIds = tenants.map((t) => (t as { id: string }).id)
 
-    // mysql2 : IN (?) avec un tableau — passer [tenantIds] directement
+    // mysql2 : IN (?) avec un tableau - passer [tenantIds] directement
     const sessions = tenantIds.length
         ? await query('SELECT * FROM wa_sessions WHERE id IN (?)', [tenantIds])
         : []
@@ -258,7 +258,7 @@ export async function deleteProfile(uid: string): Promise<{ deletedTenants: numb
         return { deletedTenants: 0 }
     }
 
-    // ── Suppression d'un utilisateur Firebase — transaction MySQL ─────────────
+    // ── Suppression d'un utilisateur Firebase - transaction MySQL ─────────────
     const pool   = getPool()
     const client = await pool.getConnection()
     try {

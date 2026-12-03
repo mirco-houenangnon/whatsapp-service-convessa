@@ -1,5 +1,5 @@
 """
-rag.py — Retrieval-Augmented Generation avancé.
+rag.py - Retrieval-Augmented Generation avancé.
 Extraction précise du contexte de la question avec recherche multi-requêtes,
 filtrage par pertinence et structuration pour le LLM.
 """
@@ -76,7 +76,7 @@ def retrieve_context(collection, question: str) -> tuple[str, list[str]]:
             continue
 
         source_path = meta.get("source_path", "inconnu")
-        block = f"[Documentation officielle — {source_path}]\n{text}"
+        block = f"[Documentation officielle - {source_path}]\n{text}"
         if total_chars + len(block) > MAX_CONTEXT_CHARS:
             continue
         pieces.append(block)
@@ -88,7 +88,7 @@ def retrieve_context(collection, question: str) -> tuple[str, list[str]]:
     if not pieces and matches:
         for dist, text, meta in matches[:3]:
             source_path = meta.get("source_path", "inconnu")
-            block = f"[Documentation officielle — {source_path}]\n{text}"
+            block = f"[Documentation officielle - {source_path}]\n{text}"
             pieces.append(block)
             if source_path not in sources:
                 sources.append(source_path)

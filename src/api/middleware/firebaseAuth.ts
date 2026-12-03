@@ -1,5 +1,5 @@
 /**
- * firebaseAuth.ts — Middleware de vérification du Firebase ID Token.
+ * firebaseAuth.ts - Middleware de vérification du Firebase ID Token.
  *
  * Le client (frontend / app mobile) échange ses credentials OAuth (Google, GitHub)
  * directement avec Firebase Authentication, puis envoie le ID Token résultant
@@ -27,7 +27,7 @@ declare global {
 }
 
 /**
- * Middleware principal — vérifie le Bearer token Firebase.
+ * Middleware principal - vérifie le Bearer token Firebase.
  */
 export const requireFirebaseAuth: RequestHandler = async (req, res, next) => {
     const authHeader = req.headers['authorization']
@@ -78,7 +78,7 @@ export const requireFirebaseAuth: RequestHandler = async (req, res, next) => {
 }
 
 /**
- * Factory — restreint l'accès à une liste de providers OAuth autorisés.
+ * Factory - restreint l'accès à une liste de providers OAuth autorisés.
  *
  * En mode development, le provider "custom" (Custom Token SDK Admin, utilisé
  * pour les tests scripts) est accepté si le claim `provider` custom est dans
@@ -139,8 +139,8 @@ function mapFirebaseErrorCode(code?: string): string {
 
 function mapFirebaseErrorMessage(code?: string): string {
     switch (code) {
-        case 'auth/id-token-expired':  return 'Token expiré — veuillez vous reconnecter'
-        case 'auth/id-token-revoked':  return 'Token révoqué — veuillez vous reconnecter'
+        case 'auth/id-token-expired':  return 'Token expiré - veuillez vous reconnecter'
+        case 'auth/id-token-revoked':  return 'Token révoqué - veuillez vous reconnecter'
         case 'auth/invalid-id-token':  return 'Token invalide'
         case 'auth/user-disabled':     return 'Compte désactivé'
         case 'auth/argument-error':    return 'Token malformé'

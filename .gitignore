@@ -14,7 +14,7 @@
 !package-lock.json
 !tsconfig.json
 
-# ─── Sessions WhatsApp — credentials cryptographiques ────────────────────────
+# ─── Sessions WhatsApp - credentials cryptographiques ────────────────────────
 auth/
 
 # ─── Dépendances Node.js ──────────────────────────────────────────────────────

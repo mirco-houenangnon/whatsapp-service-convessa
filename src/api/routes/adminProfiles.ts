@@ -1,5 +1,5 @@
 /**
- * adminProfiles.ts — API du mode « gestion de profils » : vue 360° d'un
+ * adminProfiles.ts - API du mode « gestion de profils » : vue 360° d'un
  * utilisateur (auth_users + tout ce qui s'y rattache), édition champ par
  * champ, et suppression totale et cascade en un clic.
  */
@@ -37,7 +37,7 @@ export function adminProfilesRouter(): Router {
         } catch (err) { handleErr(err, res) }
     })
 
-    // ── GET /api/admin/profiles/:uid — vue 360° ─────────────────────────────────
+    // ── GET /api/admin/profiles/:uid - vue 360° ─────────────────────────────────
     router.get('/:uid', async (req, res) => {
         try {
             const profile = await getProfile(req.params['uid']!)
@@ -46,7 +46,7 @@ export function adminProfilesRouter(): Router {
         } catch (err) { handleErr(err, res) }
     })
 
-    // ── PUT /api/admin/profiles/:uid/field — édition d'un champ précis ─────────
+    // ── PUT /api/admin/profiles/:uid/field - édition d'un champ précis ─────────
     router.put('/:uid/field', async (req, res) => {
         const { table, pk, column, value } = req.body as { table?: unknown; pk?: unknown; column?: unknown; value?: unknown }
         if (typeof table !== 'string' || !Array.isArray(pk) || typeof column !== 'string') {
@@ -60,7 +60,7 @@ export function adminProfilesRouter(): Router {
         } catch (err) { handleErr(err, res) }
     })
 
-    // ── DELETE /api/admin/profiles/:uid — suppression totale cascade ───────────
+    // ── DELETE /api/admin/profiles/:uid - suppression totale cascade ───────────
     router.delete('/:uid', async (req, res) => {
         try {
             const result = await deleteProfile(req.params['uid']!)

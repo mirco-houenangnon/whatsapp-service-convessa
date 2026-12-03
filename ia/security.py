@@ -1,11 +1,11 @@
 """
-security.py — Deuxième ligne de défense (la première étant le prompt système
+security.py - Deuxième ligne de défense (la première étant le prompt système
 dans llm.py, qui peut échouer, donc on ne lui fait jamais confiance seule).
 
 1. redact_sensitive() : masque toute donnée qui ressemble à un secret dans le
    texte final, AVANT qu'il ne soit renvoyé à l'utilisateur.
 2. fetch_tenant_context() : si la question porte sur le compte du client
-   connecté, va chercher ses données via le backend Node — jamais directement
+   connecté, va chercher ses données via le backend Node - jamais directement
    en base. Le backend applique sa propre whitelist (voir schemaMeta.ts).
 """
 import re
@@ -15,7 +15,7 @@ import httpx
 from config import settings
 
 # Motifs à masquer systématiquement, même s'ils viennent du contexte indexé
-# par erreur (défense en profondeur — ne remplace pas une bonne indexation).
+# par erreur (défense en profondeur - ne remplace pas une bonne indexation).
 _PATTERNS = [
     re.compile(r"pk_convessa_[A-Za-z0-9_-]{10,}"),                              # Clé API tenant
     re.compile(r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b"),          # Emails
@@ -40,7 +40,7 @@ async def fetch_tenant_context(firebase_id_token: str) -> str:
     Demande au backend Node un résumé sécurisé du compte du tenant connecté
     (plan, statut de session, quotas...). Le backend vérifie le token Firebase
     lui-même et ne renvoie QUE ce qu'il a explicitement autorisé.
-    Retourne une chaîne vide si le token est absent/invalide — le chatbot
+    Retourne une chaîne vide si le token est absent/invalide - le chatbot
     répondra alors uniquement à partir de la documentation publique.
     """
     if not firebase_id_token:

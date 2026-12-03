@@ -1,23 +1,23 @@
 /**
- * groups.ts — Gestion des groupes WhatsApp pour les tenants.
+ * groups.ts - Gestion des groupes WhatsApp pour les tenants.
  *
  * Authentification : clé API tenant (X-Api-Key: pk_convessa_...)
  *
  * ── Comportement (norme suivie par les principales passerelles WhatsApp) ──
  * POST /groups est IDEMPOTENT PAR NOM : rappeler avec le même nom ne crée
- * jamais de doublon — le groupe existant est retourné (`created: false`).
+ * jamais de doublon - le groupe existant est retourné (`created: false`).
  * C'est le geste "une seule action" pour le développeur : il peut appeler
  * POST /groups à chaque fois qu'il veut s'assurer qu'un groupe existe, sans
  * avoir à vérifier lui-même s'il l'a déjà créé.
  *
  * Un groupe n'est JAMAIS créé silencieusement comme effet de bord d'un
- * envoi de message (POST /send) — créer des groupes en arrière-plan à
+ * envoi de message (POST /send) - créer des groupes en arrière-plan à
  * chaque envoi est un pattern à risque de bannissement WhatsApp. La création
  * reste un geste explicite, mais réduit au minimum (un seul appel, idempotent).
  *
  * Pour les participants dont les réglages de confidentialité empêchent
  * l'ajout direct, le lien d'invitation leur est automatiquement envoyé en
- * message privé (fallback géré par TenantManager) — le développeur n'a rien
+ * message privé (fallback géré par TenantManager) - le développeur n'a rien
  * à faire de plus.
  */
 
@@ -46,7 +46,7 @@ function sanitizePhone(raw: string): string {
 export function groupsRouter(tenantManager: TenantManager): Router {
     const router = Router()
 
-    // ── POST /api/v1/groups — créer (ou récupérer) un groupe ────────────────
+    // ── POST /api/v1/groups - créer (ou récupérer) un groupe ────────────────
     router.post('/groups', rateLimit, requireTenantApiKey, async (req, res) => {
         const tenant = req.tenant!
         const body   = req.body as { name?: unknown; participants?: unknown }
@@ -82,7 +82,7 @@ export function groupsRouter(tenantManager: TenantManager): Router {
         }
 
         try {
-            // ── Idempotence par nom — pas de doublon si déjà créé ────────────
+            // ── Idempotence par nom - pas de doublon si déjà créé ────────────
             const existing = await findTenantGroupByName(tenant.id, name)
             if (existing) {
                 res.status(200).json({
@@ -91,7 +91,7 @@ export function groupsRouter(tenantManager: TenantManager): Router {
                     groupId:  existing.id,
                     name:     existing.name,
                     participantsCount: existing.participantsCount,
-                    message:  'Un groupe avec ce nom existe déjà — aucun doublon créé.',
+                    message:  'Un groupe avec ce nom existe déjà - aucun doublon créé.',
                 })
                 return
             }
@@ -118,7 +118,7 @@ export function groupsRouter(tenantManager: TenantManager): Router {
                 addedDirectly:      addedJids.length,
                 invitedByLink:      invitedByLinkJids.length,
                 message: invitedByLinkJids.length > 0
-                    ? `Groupe créé. ${invitedByLinkJids.length} participant(s) n'ont pas pu être ajoutés directement (réglages de confidentialité) — un lien d'invitation leur a été envoyé en message privé.`
+                    ? `Groupe créé. ${invitedByLinkJids.length} participant(s) n'ont pas pu être ajoutés directement (réglages de confidentialité) - un lien d'invitation leur a été envoyé en message privé.`
                     : 'Groupe créé avec tous les participants.',
             })
 
@@ -131,7 +131,7 @@ export function groupsRouter(tenantManager: TenantManager): Router {
         }
     })
 
-    // ── GET /api/v1/groups — lister mes groupes ─────────────────────────────
+    // ── GET /api/v1/groups - lister mes groupes ─────────────────────────────
     router.get('/groups', requireTenantApiKey, async (req, res) => {
         const tenant = req.tenant!
         const groups = await listTenantGroups(tenant.id)
@@ -147,7 +147,7 @@ export function groupsRouter(tenantManager: TenantManager): Router {
         })
     })
 
-    // ── GET /api/v1/groups/:id — détail d'un groupe ─────────────────────────
+    // ── GET /api/v1/groups/:id - détail d'un groupe ─────────────────────────
     router.get('/groups/:id', requireTenantApiKey, async (req, res) => {
         const tenant = req.tenant!
         const group  = await getTenantGroupById(tenant.id, req.params['id'] as string)
@@ -167,7 +167,7 @@ export function groupsRouter(tenantManager: TenantManager): Router {
         })
     })
 
-    // ── GET /api/v1/groups/:id/invite — lien d'invitation ───────────────────
+    // ── GET /api/v1/groups/:id/invite - lien d'invitation ───────────────────
     router.get('/groups/:id/invite', requireTenantApiKey, async (req, res) => {
         const tenant = req.tenant!
         const group  = await getTenantGroupById(tenant.id, req.params['id'] as string)
@@ -192,7 +192,7 @@ export function groupsRouter(tenantManager: TenantManager): Router {
         }
     })
 
-    // ── POST /api/v1/groups/:id/participants — ajouter des participants ────
+    // ── POST /api/v1/groups/:id/participants - ajouter des participants ────
     router.post('/groups/:id/participants', rateLimit, requireTenantApiKey, async (req, res) => {
         const tenant = req.tenant!
         const group  = await getTenantGroupById(tenant.id, req.params['id'] as string)

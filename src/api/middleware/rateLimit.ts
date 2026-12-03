@@ -1,5 +1,5 @@
 /**
- * rateLimit.ts — Rate limiting en mémoire.
+ * rateLimit.ts - Rate limiting en mémoire.
  * L'IP est extraite depuis req.socket uniquement (X-Forwarded-For non utilisé
  * pour éviter la manipulation). Configurable via .env.
  */
@@ -37,7 +37,7 @@ export const rateLimit: RequestHandler = (req, res, next) => {
             success: false,
             error: {
                 code:    'RATE_LIMIT_EXCEEDED',
-                message: 'Trop de requêtes — réessayez dans un moment',
+                message: 'Trop de requêtes - réessayez dans un moment',
             },
         })
         return

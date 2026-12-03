@@ -4,7 +4,7 @@
 
 ### CONVESSA est-il gratuit ?
 
-CONVESSA propose des forfaits payants. Consultez [Voir les forfaits](/pricing) pour les tarifs actuels. Il peut exister une offre d'essai ou un quota gratuit initial — vérifiez la page des forfaits pour les informations à jour.
+CONVESSA propose des forfaits payants. Consultez [Voir les forfaits](/pricing) pour les tarifs actuels. Il peut exister une offre d'essai ou un quota gratuit initial - vérifiez la page des forfaits pour les informations à jour.
 
 ### CONVESSA est-il légal ?
 
@@ -24,7 +24,7 @@ Non. CONVESSA utilise WhatsApp Web (via la bibliothèque Baileys), ce qui ne né
 
 ### Combien de messages puis-je envoyer simultanément ?
 
-Il n'y a pas de limite simultanée côté CONVESSA — tous les messages sont mis en file d'attente. Cependant, ils sont envoyés avec un délai de 1,5 à 3 secondes entre chaque envoi pour protéger votre numéro.
+Il n'y a pas de limite simultanée côté CONVESSA - tous les messages sont mis en file d'attente. Cependant, ils sont envoyés avec un délai de 1,5 à 3 secondes entre chaque envoi pour protéger votre numéro.
 
 ### Peut-on envoyer des messages à des numéros internationaux ?
 

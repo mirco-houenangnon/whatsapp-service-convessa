@@ -1,8 +1,8 @@
 /**
- * messages.ts — Routes d'envoi et de suivi des messages.
+ * messages.ts - Routes d'envoi et de suivi des messages.
  *
- * POST /api/v1/messages/send  — Texte seul, média seul, ou texte + média
- * GET  /api/v1/messages/:id   — Statut d'un message
+ * POST /api/v1/messages/send  - Texte seul, média seul, ou texte + média
+ * GET  /api/v1/messages/:id   - Statut d'un message
  */
 
 import { Router }          from 'express'
@@ -48,7 +48,7 @@ export function messagesRouter(waManager: WhatsAppManager): Router {
             return
         }
         if (!PHONE_REGEX.test(toTrimmed)) {
-            res.status(400).json({ success: false, error: { code: 'VALIDATION_ERROR', message: 'Format de numéro invalide — chiffres uniquement, indicatif international requis' } })
+            res.status(400).json({ success: false, error: { code: 'VALIDATION_ERROR', message: 'Format de numéro invalide - chiffres uniquement, indicatif international requis' } })
             return
         }
 
@@ -206,7 +206,7 @@ export function messagesRouter(waManager: WhatsAppManager): Router {
     })
 
     // ── GET /api/v1/messages/media-limits ────────────────────────────────────
-    // Endpoint utilitaire — permet à un service consommateur de connaître
+    // Endpoint utilitaire - permet à un service consommateur de connaître
     // les limites acceptées sans lire la documentation
     router.get('/messages/media-limits', requireApiKey, (_req, res) => {
         res.json({ success: true, limits: getMediaRules() })

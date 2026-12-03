@@ -1,5 +1,5 @@
 /**
- * docs.ts — Documentation interactive Swagger UI.
+ * docs.ts - Documentation interactive Swagger UI.
  *
  * Accessible sur : GET /api/v1/docs
  *
@@ -16,7 +16,7 @@ import { config }          from '../../config.js'
 const openApiSpec = {
     openapi: '3.0.3',
     info: {
-        title:       'WhatsApp Service — API Documentation',
+        title:       'WhatsApp Service - API Documentation',
         version:     '2.0.0',
         description: `
 ## WhatsApp Gateway Service
@@ -24,7 +24,7 @@ const openApiSpec = {
 API REST générique pour envoyer des messages WhatsApp via Baileys,
 avec authentification multiplateforme (Google, GitHub, Téléphone OTP).
 
-### Authentification — 3 modes
+### Authentification - 3 modes
 
 | Mode | Flow | En-tête |
 |------|------|---------|
@@ -55,7 +55,7 @@ Client → POST /api/v1/auth/verify  (Bearer idToken) ou GET /api/v1/auth/me
 \`\`\`
         `.trim(),
         contact: {
-            name: 'Convessa — WhatsApp Service',
+            name: 'Convessa - WhatsApp Service',
         },
     },
     servers: [
@@ -78,7 +78,7 @@ Client → POST /api/v1/auth/verify  (Bearer idToken) ou GET /api/v1/auth/me
                 type: 'apiKey',
                 in:   'header',
                 name: 'X-Api-Key',
-                description: 'Clé API Bridge (BRIDGE_API_KEY) — endpoints admin uniquement',
+                description: 'Clé API Bridge (BRIDGE_API_KEY) - endpoints admin uniquement',
             },
         },
 
@@ -176,7 +176,7 @@ Client → POST /api/v1/auth/verify  (Bearer idToken) ou GET /api/v1/auth/me
     tags: [
         { name: 'Auth',         description: 'Authentification Firebase (Google / GitHub)' },
         { name: 'Auth - Phone', description: 'Authentification par numéro de téléphone (OTP WhatsApp)' },
-        { name: 'Auth - Admin', description: 'Gestion des comptes — nécessite la clé API' },
+        { name: 'Auth - Admin', description: 'Gestion des comptes - nécessite la clé API' },
         { name: 'WhatsApp',     description: 'Envoi et suivi des messages WhatsApp' },
         { name: 'Status',       description: "État de la connexion WhatsApp et de la file d'attente" },
         { name: 'Session',      description: 'Gestion de la session WhatsApp (QR code)' },
@@ -205,7 +205,7 @@ Le serveur :
                 security: [{ bearerAuth: [] }],
                 responses: {
                     200: {
-                        description: 'Token valide — profil retourné',
+                        description: 'Token valide - profil retourné',
                         content: { 'application/json': { schema: { '$ref': '#/components/schemas/AuthProfile' } } },
                     },
                     401: { '$ref': '#/components/responses/Unauthorized' },
@@ -227,7 +227,7 @@ Le serveur :
                     },
                     401: { '$ref': '#/components/responses/Unauthorized' },
                     404: {
-                        description: 'Utilisateur non trouvé en base — appelez /auth/verify d\'abord',
+                        description: 'Utilisateur non trouvé en base - appelez /auth/verify d\'abord',
                         content: { 'application/json': { schema: { '$ref': '#/components/schemas/Error' } } },
                     },
                 },
@@ -237,7 +237,7 @@ Le serveur :
         '/api/v1/auth/logout': {
             post: {
                 tags:    ['Auth'],
-                summary: 'Déconnexion — révocation du token Firebase',
+                summary: 'Déconnexion - révocation du token Firebase',
                 description: `
 Révoque tous les refresh tokens de l'utilisateur côté Firebase.
 
@@ -312,7 +312,7 @@ En mode \`development\`, le code est aussi retourné dans \`devOtp\` pour facili
                         },
                     },
                     400: { description: 'Format de numéro invalide' },
-                    409: { description: 'Numéro déjà enregistré — utilisez /auth/phone/login' },
+                    409: { description: 'Numéro déjà enregistré - utilisez /auth/phone/login' },
                     503: { description: 'WhatsApp non connecté (production uniquement)' },
                 },
             },
@@ -352,14 +352,14 @@ pour obtenir un ID Token standard, utilisable sur tous les autres endpoints.
                 },
                 responses: {
                     200: {
-                        description: 'OTP valide — compte activé',
+                        description: 'OTP valide - compte activé',
                         content: {
                             'application/json': {
                                 schema: {
                                     type: 'object',
                                     properties: {
                                         success:     { type: 'boolean', example: true },
-                                        customToken: { type: 'string', description: 'Firebase Custom Token — à échanger via signInWithCustomToken()' },
+                                        customToken: { type: 'string', description: 'Firebase Custom Token - à échanger via signInWithCustomToken()' },
                                         user:        { '$ref': '#/components/schemas/AuthProfile' },
                                         message:     { type: 'string' },
                                     },
@@ -397,7 +397,7 @@ Ensuite appeler \`POST /auth/phone/verify-otp\` avec le code reçu.
                 },
                 responses: {
                     202: { description: 'Code OTP envoyé' },
-                    404: { description: 'Numéro non enregistré — utilisez /auth/phone/register' },
+                    404: { description: 'Numéro non enregistré - utilisez /auth/phone/register' },
                     403: { description: 'Compte désactivé' },
                     503: { description: 'WhatsApp non connecté' },
                 },
@@ -590,7 +590,7 @@ Ensuite appeler \`POST /auth/phone/verify-otp\` avec le code reçu.
 export function docsRouter(): Router {
     const router = Router()
 
-    // Spec JSON brute — chemin DISTINCT de /docs pour éviter que
+    // Spec JSON brute - chemin DISTINCT de /docs pour éviter que
     // swaggerUi.serve (middleware statique) intercepte la requête
     router.get('/openapi.json', (_req, res) => {
         res.setHeader('Content-Type', 'application/json')
@@ -601,7 +601,7 @@ export function docsRouter(): Router {
         '/docs',
         swaggerUi.serve,
         swaggerUi.setup(openApiSpec, {
-            customSiteTitle: 'WhatsApp Service — API Docs',
+            customSiteTitle: 'WhatsApp Service - API Docs',
             swaggerOptions: {
                 persistAuthorization: true,
                 displayRequestDuration: true,

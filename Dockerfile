@@ -11,7 +11,7 @@ COPY tsconfig.json ./
 COPY src ./src
 RUN npm run build
 
-# ── Stage 2 : Runtime final (Debian slim — compatible Python 3.11 + Node) ─────
+# ── Stage 2 : Runtime final (Debian slim - compatible Python 3.11 + Node) ─────
 FROM node:22-slim AS runtime
 
 WORKDIR /app
@@ -26,7 +26,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     wget \
     && rm -rf /var/lib/apt/lists/*
 
-# ── Dépendances Python (cache BuildKit — les layers pip survivent entre builds) ─
+# ── Dépendances Python (cache BuildKit - les layers pip survivent entre builds) ─
 # Le cache /root/.cache/pip persiste sur le VPS entre les builds grâce à
 # --mount=type=cache. Si requirements.txt n'a pas changé, pip saute tout.
 COPY ia/requirements.txt ./ia/requirements.txt

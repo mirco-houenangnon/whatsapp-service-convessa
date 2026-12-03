@@ -1,5 +1,5 @@
 /**
- * TenantWebhookStore.ts — CRUD multi-webhooks par tenant — MySQL.
+ * TenantWebhookStore.ts - CRUD multi-webhooks par tenant - MySQL.
  *
  * Chaque tenant peut avoir plusieurs webhooks avec :
  *   - un nom lisible

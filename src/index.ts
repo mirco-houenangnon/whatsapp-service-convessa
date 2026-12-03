@@ -1,12 +1,12 @@
 /**
- * index.ts — Point d'entrée du service WhatsApp Gateway.
+ * index.ts - Point d'entrée du service WhatsApp Gateway.
  *
  * Séquence de démarrage :
  *   1. Valider la configuration (.env)
  *   2. Tester la connexion PostgreSQL (Neon)
  *   3. Exécuter les migrations (CREATE TABLE IF NOT EXISTS)
  *   4. Démarrer Express + Socket.io
- *   5. Initialiser WhatsAppManager (numéro admin — fixe)
+ *   5. Initialiser WhatsAppManager (numéro admin - fixe)
  *   6. Initialiser TenantManager (sessions multi-tenant)
  *   7. Démarrer le QueueProcessor (worker FIFO)
  *   8. Firebase Admin SDK (auth multiplateforme)
@@ -118,7 +118,7 @@ app.use(express.json({ limit: '150mb' }))
 app.disable('x-powered-by')
 
 // ── Dashboard HTML ────────────────────────────────────────────────────────────
-// Toujours servi — la sécurité est assurée par l'auth JWT admin (/api/admin/*)
+// Toujours servi - la sécurité est assurée par l'auth JWT admin (/api/admin/*)
 // et non par la variable ENABLE_DASHBOARD.
 {
     const publicDir = path.join(__dirname, '..', 'public')
@@ -222,20 +222,20 @@ async function bootstrap(): Promise<void> {
         startIaService()
 
     } catch (err) {
-        logger.error({ component: 'Server', err }, 'Erreur au démarrage — arrêt')
+        logger.error({ component: 'Server', err }, 'Erreur au démarrage - arrêt')
         process.exit(1)
     }
 }
 
 bootstrap()
 
-// ── Service IA Python (optionnel — intégré au conteneur backend) ──────────────
+// ── Service IA Python (optionnel - intégré au conteneur backend) ──────────────
 // Spawné après que Node est en écoute. Si Python/Ollama n'est pas disponible,
 // le backend continue sans l'IA. Les logs sont préfixés [IA] dans docker logs.
 function startIaService(): void {
     const ollamaHost = process.env['OLLAMA_HOST']?.trim()
     if (!ollamaHost) {
-        logger.info({ component: 'IA' }, 'OLLAMA_HOST non défini — service IA désactivé')
+        logger.info({ component: 'IA' }, 'OLLAMA_HOST non défini - service IA désactivé')
         return
     }
 
@@ -262,12 +262,12 @@ function startIaService(): void {
     ia.stderr?.on('data', (d: Buffer) => logger.warn({ component: 'IA' }, d.toString().trim()))
 
     ia.on('error', (err: Error) => {
-        logger.warn({ component: 'IA', err }, 'Impossible de démarrer le service IA — backend non affecté')
+        logger.warn({ component: 'IA', err }, 'Impossible de démarrer le service IA - backend non affecté')
     })
 
     ia.on('exit', (code: number | null, signal: string | null) => {
         if (code !== 0) {
-            logger.warn({ component: 'IA', code, signal }, 'Service IA arrêté — redémarrage dans 10s')
+            logger.warn({ component: 'IA', code, signal }, 'Service IA arrêté - redémarrage dans 10s')
             setTimeout(startIaService, 10_000)
         }
     })

@@ -1,5 +1,5 @@
 /**
- * webhookDispatcher.ts — Service unifié d'envoi des webhooks multi-URL.
+ * webhookDispatcher.ts - Service unifié d'envoi des webhooks multi-URL.
  *
  * Remplace à la fois :
  *   - notifyWebhook() dans send.ts
@@ -18,10 +18,10 @@ import type { WebhookEvent }        from '../db/TenantWebhookStore.js'
 
 /**
  * Envoie l'événement à tous les webhooks actifs du tenant qui écoutent cet événement.
- * Fire-and-forget — ne bloque jamais l'appelant.
+ * Fire-and-forget - ne bloque jamais l'appelant.
  */
 export function dispatchWebhook(tenantId: string, event: WebhookEvent, payload: Record<string, unknown>): void {
-    // Exécution asynchrone sans await — ne bloque pas l'appelant
+    // Exécution asynchrone sans await - ne bloque pas l'appelant
     _dispatch(tenantId, event, { ...payload, event }).catch(err => {
         logger.warn({ component: 'WebhookDispatcher', tenantId, event, err }, 'Erreur dispatch webhook')
     })
@@ -162,7 +162,7 @@ export async function testWebhookUrl(tenantId: string, url: string): Promise<{
                 req.destroy()
                 const durationMs = Date.now() - startMs
                 createWebhookLog({ tenantId, event: 'webhook.test', url, statusCode: null, status: 'timeout', durationMs, errorMessage: 'Timeout (8s)' })
-                resolve({ ok: false, statusCode: null, durationMs, message: 'Timeout — le webhook n\'a pas répondu en 8 secondes' })
+                resolve({ ok: false, statusCode: null, durationMs, message: 'Timeout - le webhook n\'a pas répondu en 8 secondes' })
             })
 
             req.on('error', (err) => {

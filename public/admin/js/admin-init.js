@@ -3,7 +3,7 @@
     // dans les autres modules (admin-contact.js, admin-users.js, etc.) soient
     // disponibles au moment où activateTab() est appelé.
     (async function init() {
-      // Restaurer l'onglet IMMÉDIATEMENT — avant tout chargement async —
+      // Restaurer l'onglet IMMÉDIATEMENT - avant tout chargement async -
       // pour éviter le flash du dashboard par défaut lors d'un F5.
       const savedTab = sessionStorage.getItem(ACTIVE_TAB_KEY) || 'dashboard';
       activateTab(savedTab, { persist: false });

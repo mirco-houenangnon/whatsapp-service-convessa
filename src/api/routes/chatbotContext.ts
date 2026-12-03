@@ -1,15 +1,15 @@
 /**
- * chatbotContext.ts — Route INTERNE consommée uniquement par le service IA.
+ * chatbotContext.ts - Route INTERNE consommée uniquement par le service IA.
  *
  * À placer dans : backend/src/api/routes/chatbotContext.ts
  *
  * Sécurité :
- *   1. Nécessite le Firebase ID Token du client (requireFirebaseAuth) — donc
+ *   1. Nécessite le Firebase ID Token du client (requireFirebaseAuth) - donc
  *      identifie forcément le VRAI propriétaire du compte, jamais un autre tenant.
  *   2. Nécessite EN PLUS un header interne partagé (X-Internal-Service-Key),
  *      pour qu'un client ne puisse jamais appeler cette route directement même
- *      avec un token Firebase valide — seul le service IA connaît cette clé.
- *   3. Whitelist stricte des champs renvoyés — jamais apiKeyHash, webhookUrl
+ *      avec un token Firebase valide - seul le service IA connaît cette clé.
+ *   3. Whitelist stricte des champs renvoyés - jamais apiKeyHash, webhookUrl
  *      en clair, numéro de téléphone en clair, ni aucune colonne marquée
  *      `sensitive` dans schemaMeta.ts.
  *
@@ -34,7 +34,7 @@ function requireInternalServiceKey(req: import('express').Request, res: import('
 }
 
 // CORRECTIF SÉCURITÉ : le cahier des charges prévoyait un numéro masqué dans
-// le contexte transmis au LLM — le code renvoyait le numéro complet. On ne
+// le contexte transmis au LLM - le code renvoyait le numéro complet. On ne
 // garde que les 2 derniers chiffres visibles, le reste est masqué.
 function maskPhone(phone: string): string {
     if (!phone) return phone
@@ -91,7 +91,7 @@ export function chatbotContextRouter(): Router {
                 tenant.apiKeyHint ? `Indice de clé API : active (se termine par ...${tenant.apiKeyHint})` : 'Clé API : Aucune clé générée pour le moment',
                 // CORRECTIF SÉCURITÉ : on ne renvoie plus jamais l'URL réelle du webhook
                 // (elle contredisait le commentaire de whitelist ci-dessus et n'est
-                // rattrapée par aucun pattern de redaction générique côté ia-service) —
+                // rattrapée par aucun pattern de redaction générique côté ia-service) -
                 // uniquement son statut configuré / non configuré, comme prévu.
                 tenant.webhookUrl ? 'Webhook configuré : Oui' : 'Webhook : Aucun webhook configuré',
                 `Compte créé le : ${tenant.createdAt.toISOString().slice(0, 10)}`,

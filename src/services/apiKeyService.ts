@@ -8,8 +8,8 @@ const VALIDITY_MS  = config.apiKey.validityDays * 24 * 60 * 60 * 1000
 
 export function generateApiKey(): {
     token:     string   // ex: pk_convessa_a3f8c2d1...128chars
-    hash:      string   // SHA-256 du token — à stocker en base
-    hint:      string   // ex: "pk_convessa_a3f8..." — pour affichage partiel
+    hash:      string   // SHA-256 du token - à stocker en base
+    hint:      string   // ex: "pk_convessa_a3f8..." - pour affichage partiel
     expiresAt: Date     // date d'expiration (maintenant + 30 jours)
 } {
     const raw      = randomBytes(64).toString('hex')  // 128 chars

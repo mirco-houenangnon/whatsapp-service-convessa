@@ -1,5 +1,5 @@
 /**
- * seed-admin.mjs — Script standalone de seed admin (optionnel).
+ * seed-admin.mjs - Script standalone de seed admin (optionnel).
  * Le seed est aussi intégré directement dans runMigrations() au démarrage.
  * Usage : node scripts/seed-admin.mjs
  */
@@ -41,7 +41,7 @@ const [existing] = await connection.execute(
 )
 
 if (existing.length > 0) {
-    console.log(`ℹ️  L'admin ${ADMIN_EMAIL} existe déjà (id: ${existing[0].id}) — aucune action.`)
+    console.log(`ℹ️  L'admin ${ADMIN_EMAIL} existe déjà (id: ${existing[0].id}) - aucune action.`)
     await connection.end()
     process.exit(0)
 }

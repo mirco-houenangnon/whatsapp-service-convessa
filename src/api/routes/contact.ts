@@ -1,13 +1,13 @@
 /**
- * contact.ts — Routes contact et communauté Convessa.
+ * contact.ts - Routes contact et communauté Convessa.
  *
- * POST /api/v1/contact       — Envoie un message de contact :
+ * POST /api/v1/contact       - Envoie un message de contact :
  *                                1) enregistre la demande en base
  *                                2) confirme au demandeur par WhatsApp (numéro admin → son numéro)
  *                                3) transmet la demande au groupe WhatsApp admin (ou, à défaut,
  *                                   au numéro admin personnel si le groupe n'est pas configuré)
- * POST /api/v1/community     — Rejoint la communauté Convessa (avec ou sans compte)
- * GET  /api/admin/community  — Liste les membres communauté (admin)
+ * POST /api/v1/community     - Rejoint la communauté Convessa (avec ou sans compte)
+ * GET  /api/admin/community  - Liste les membres communauté (admin)
  *
  * Les routes de gestion des messages de contact côté admin (liste, réponse,
  * fil de discussion) vivent dans adminContact.ts (/api/admin/contact/*).
@@ -37,7 +37,7 @@ function sanitizePhone(raw: string): string {
 
 // ── Groupe WhatsApp dédié à l'administration ──────────────────────────────────
 // Résolu dans cet ordre :
-//   1) Groupe créé depuis le backoffice ("Messages depuis Contact") — stocké
+//   1) Groupe créé depuis le backoffice ("Messages depuis Contact") - stocké
 //      en base (app_settings) via ADMIN_CONTACT_GROUP_KEY.
 //   2) Variable d'environnement ADMIN_WHATSAPP_GROUP_ID (repli de configuration
 //      manuelle), avec ou sans le suffixe "@g.us".
@@ -107,7 +107,7 @@ export function contactRouter(waManager: WhatsAppManager): Router {
                     `Nous avons bien reçu votre demande concernant : "${trimmedSubject}".\n` +
                     `Notre équipe la prend en charge et vous répondra directement sur ce numéro WhatsApp dans les plus brefs délais.\n\n` +
                     `Merci de votre confiance.\n` +
-                    `— L'équipe Convessa`
+                    `- L'équipe Convessa`
 
                 waManager.sendMessage(submitterJid, userText)
                     .then(() => markContactMessageUserNotified(created.id))
@@ -118,7 +118,7 @@ export function contactRouter(waManager: WhatsAppManager): Router {
                         )
                     })
             } else {
-                logger.warn({ component: 'Contact', id: created.id }, 'WhatsApp admin non connecté — confirmation au demandeur non envoyée')
+                logger.warn({ component: 'Contact', id: created.id }, 'WhatsApp admin non connecté - confirmation au demandeur non envoyée')
             }
 
             // ── 2) Transmission au groupe WhatsApp admin ────────────────────────────
@@ -149,7 +149,7 @@ export function contactRouter(waManager: WhatsAppManager): Router {
             } else if (!destinationJid) {
                 logger.warn(
                     { component: 'Contact', id: created.id },
-                    'Aucun groupe admin configuré et compte admin non connecté — notification admin non envoyée'
+                    'Aucun groupe admin configuré et compte admin non connecté - notification admin non envoyée'
                 )
             }
 
@@ -214,7 +214,7 @@ export function contactRouter(waManager: WhatsAppManager): Router {
         }
     })
 
-    // ── GET /api/admin/community — membres communauté (admin) ─────────────────
+    // ── GET /api/admin/community - membres communauté (admin) ─────────────────
     router.get('/admin-community', requireAdminAuth, async (req, res) => {
         const page  = Math.max(1, parseInt(req.query['page'] as string || '1', 10))
         const limit = Math.min(100, parseInt(req.query['limit'] as string || '50', 10))

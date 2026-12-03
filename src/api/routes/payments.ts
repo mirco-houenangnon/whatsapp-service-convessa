@@ -1,5 +1,5 @@
 /**
- * payments.ts — Routes de paiement d'abonnement Convessa.
+ * payments.ts - Routes de paiement d'abonnement Convessa.
  *
  * Flux FedaPay :
  *   1. POST /api/v1/payments/initiate  → crée une transaction FedaPay, retourne checkoutUrl
@@ -123,7 +123,7 @@ export function paymentsRouter(tenantManager: TenantManager): Router {
             }
 
             if (plan.price === 0) {
-                res.status(400).json({ success: false, error: { code: 'FREE_PLAN', message: 'Ce plan est gratuit — aucun paiement requis' } })
+                res.status(400).json({ success: false, error: { code: 'FREE_PLAN', message: 'Ce plan est gratuit - aucun paiement requis' } })
                 return
             }
 
@@ -144,7 +144,7 @@ export function paymentsRouter(tenantManager: TenantManager): Router {
                 const callbackUrl = `${config.payments.frontendUrl}/payment/callback?paymentId=${payment.id}`
 
                 const fedaPayload = {
-                    description:  `Abonnement Convessa — ${plan.name}`,
+                    description:  `Abonnement Convessa - ${plan.name}`,
                     amount:       plan.price,
                     currency:     { iso: 'XOF' },
                     callback_url: callbackUrl,  // Redirection navigateur après paiement
@@ -182,7 +182,7 @@ export function paymentsRouter(tenantManager: TenantManager): Router {
 
             } else {
                 // ── KKiaPay ──────────────────────────────────────────────────
-                // Le widget KKiaPay est entièrement côté frontend — on retourne
+                // Le widget KKiaPay est entièrement côté frontend - on retourne
                 // juste les paramètres nécessaires pour l'ouvrir.
                 res.json({
                     success:   true,
@@ -259,7 +259,7 @@ export function paymentsRouter(tenantManager: TenantManager): Router {
 
     /**
      * POST /api/v1/payments/webhook/kkiapay
-     * Webhook KKiaPay — appelé par le widget après paiement réussi.
+     * Webhook KKiaPay - appelé par le widget après paiement réussi.
      * Body: { transactionId: string, data: { paymentId: string } }
      */
     router.post('/payments/webhook/kkiapay', async (req, res) => {

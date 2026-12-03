@@ -37,18 +37,18 @@
     }
 
     function formatDate(dateStr) {
-      if (!dateStr) return '—';
+      if (!dateStr) return '-';
       try {
         const d = new Date(dateStr);
         return d.toLocaleString('fr-FR', {
           day: '2-digit', month: '2-digit', year: 'numeric',
           hour: '2-digit', minute: '2-digit'
         });
-      } catch (_) { return '—'; }
+      } catch (_) { return '-'; }
     }
 
     function maskPhone(phone) {
-      if (!phone) return '—';
+      if (!phone) return '-';
       const s = String(phone).replace(/\D/g, '');
       if (s.length <= 7) return s;
       return s.slice(0, 4) + '****' + s.slice(-3);
@@ -89,8 +89,8 @@
           document.getElementById('adminName').textContent = a.displayName || a.email || 'Admin';
           // Profile card
           document.getElementById('profileAvatar').textContent = ini;
-          document.getElementById('profileName').textContent = a.displayName || '—';
-          document.getElementById('profileEmail').textContent = a.email || '—';
+          document.getElementById('profileName').textContent = a.displayName || '-';
+          document.getElementById('profileEmail').textContent = a.email || '-';
           document.getElementById('profileLastLogin').textContent =
             a.lastLoginAt ? 'Dernière connexion : ' + formatDate(a.lastLoginAt) : 'Jamais connecté';
           // Pre-fill form
@@ -117,7 +117,7 @@
       } catch (e) {
         if (e.message !== 'Unauthorized') {
           ['statTotal','statConnected','statUsers','statMessages'].forEach(id => {
-            document.getElementById(id).textContent = '—';
+            document.getElementById(id).textContent = '-';
           });
         }
       }
@@ -157,7 +157,7 @@
 
             return '<tr>' +
               '<td class="td-phone">' + esc(maskPhone(t.phone)) + '</td>' +
-              '<td class="td-name">' + esc(t.name || '—') + '</td>' +
+              '<td class="td-name">' + esc(t.name || '-') + '</td>' +
               '<td>' + statusBadge(t.status, isSuspended) + '</td>' +
               '<td>' + esc(formatDate(t.connectedAt)) + '</td>' +
               '<td>' + esc(formatDate(t.createdAt)) + '</td>' +
@@ -201,7 +201,7 @@
       if (item.usageType === 'requests') {
         return '<span class="badge-usage">' + esc(item.usageValue) + ' requête(s)</span>';
       }
-      return '<span class="badge-usage">—</span>';
+      return '<span class="badge-usage">-</span>';
     }
 
     function formatPrice(price) {
@@ -289,7 +289,7 @@
 
       if (persist) sessionStorage.setItem(ACTIVE_TAB_KEY, target);
 
-      // Lazy-load Panel WhatsApp — on charge l'iframe uniquement au premier clic
+      // Lazy-load Panel WhatsApp - on charge l'iframe uniquement au premier clic
       // pour éviter qu'elle soit vide. Le panel est servi par Express sur le même
       // domaine/port que l'admin, donc window.location.origin fonctionne.
       if (target === 'panel') {
@@ -454,4 +454,4 @@
     }
 
     // --
-    // ONGLET "MESSAGERIE" — liste + fil de discussion WhatsApp
+    // ONGLET "MESSAGERIE" - liste + fil de discussion WhatsApp

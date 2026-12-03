@@ -1,5 +1,5 @@
 /**
- * GET /api/v1/status — État courant de la connexion WhatsApp.
+ * GET /api/v1/status - État courant de la connexion WhatsApp.
  */
 
 import { Router }          from 'express'

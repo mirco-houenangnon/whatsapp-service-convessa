@@ -2,7 +2,7 @@
 
 ## Erreurs d'authentification
 
-### Erreur 401 — Clé API invalide
+### Erreur 401 - Clé API invalide
 
 **Cause :** La clé API fournie n'existe pas ou a été révoquée.
 
@@ -11,7 +11,7 @@
 2. Vérifiez que la clé commence par `pk_convessa_`
 3. Regénérez votre clé API depuis [Accéder à mes sessions](/sessions) si nécessaire
 
-### Erreur 403 — Compte suspendu ou quota épuisé
+### Erreur 403 - Compte suspendu ou quota épuisé
 
 **Quota épuisé :**
 - Vous avez atteint la limite de messages de votre forfait ce mois
@@ -23,7 +23,7 @@
 
 ## Erreurs de session WhatsApp
 
-### Erreur 503 — Session non connectée
+### Erreur 503 - Session non connectée
 
 **Cause :** Votre numéro WhatsApp n'est pas connecté à CONVESSA.
 

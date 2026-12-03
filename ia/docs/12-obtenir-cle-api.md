@@ -28,7 +28,7 @@ Si ce n'est pas déjà fait, allez dans [Accéder à mes sessions](/sessions) et
 
 1. Depuis la page [Accéder à mes sessions](/sessions)
 2. Cliquez sur **"Générer ma clé API"**
-3. Une fenêtre affiche votre clé — **copiez-la immédiatement**
+3. Une fenêtre affiche votre clé - **copiez-la immédiatement**
 4. La clé n'est affichée qu'une seule fois pour des raisons de sécurité
 
 ### 4. Conservez la clé en sécurité

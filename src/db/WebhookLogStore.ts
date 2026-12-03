@@ -1,5 +1,5 @@
 /**
- * WebhookLogStore.ts — Journal des appels webhook sortants — MySQL.
+ * WebhookLogStore.ts - Journal des appels webhook sortants - MySQL.
  */
 
 import { v4 as uuidv4 } from 'uuid'

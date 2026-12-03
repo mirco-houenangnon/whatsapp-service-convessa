@@ -1,5 +1,5 @@
 /**
- * crypto.ts — Chiffrement/déchiffrement AES-256-GCM.
+ * crypto.ts - Chiffrement/déchiffrement AES-256-GCM.
  * Chaque opération utilise un IV aléatoire unique (16 bytes).
  * La clé de chiffrement provient de SESSION_ENCRYPTION_KEY (.env).
  */
@@ -17,9 +17,9 @@ function deriveKey(rawKey: string): Buffer {
 }
 
 export interface EncryptedPayload {
-    iv:   string  // hex — 16 bytes
-    tag:  string  // hex — 16 bytes (GCM auth tag)
-    data: string  // base64 — données chiffrées
+    iv:   string  // hex - 16 bytes
+    tag:  string  // hex - 16 bytes (GCM auth tag)
+    data: string  // base64 - données chiffrées
 }
 
 /**

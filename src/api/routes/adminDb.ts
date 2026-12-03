@@ -1,5 +1,5 @@
 /**
- * adminDb.ts — API du DB Browser admin (contrôle total table par table).
+ * adminDb.ts - API du DB Browser admin (contrôle total table par table).
  * Toutes les routes sont protégées par requireAdminAuth et restreintes
  * à la whitelist définie dans schemaMeta.ts.
  */
@@ -13,7 +13,7 @@ import { logger } from '../../services/logger.js'
 /**
  * Les valeurs de PK sont transmises encodées en JSON dans le paramètre :pk
  * (gère aussi les PK composites, ex: wa_session_keys). Express décode déjà
- * une fois le paramètre d'URL — on ne redécode donc pas ici.
+ * une fois le paramètre d'URL - on ne redécode donc pas ici.
  */
 function decodePk(raw: string): unknown[] {
     try {
@@ -40,7 +40,7 @@ export function adminDbRouter(): Router {
     const router = Router()
     router.use(requireAdminAuth)
 
-    // ── GET /api/admin/db/tables — liste des tables + métadonnées colonnes ────
+    // ── GET /api/admin/db/tables - liste des tables + métadonnées colonnes ────
     router.get('/tables', (_req, res) => {
         res.json({ success: true, tables: listTablesMeta() })
     })
@@ -66,7 +66,7 @@ export function adminDbRouter(): Router {
         } catch (err) { handleDbError(err, res) }
     })
 
-    // ── POST /api/admin/db/tables/:table/rows — création ───────────────────────
+    // ── POST /api/admin/db/tables/:table/rows - création ───────────────────────
     router.post('/tables/:table/rows', async (req, res) => {
         try {
             const row = await insertRow(req.params['table']!, req.body as Record<string, unknown>)
@@ -75,7 +75,7 @@ export function adminDbRouter(): Router {
         } catch (err) { handleDbError(err, res) }
     })
 
-    // ── PUT /api/admin/db/tables/:table/rows/:pk — mise à jour ─────────────────
+    // ── PUT /api/admin/db/tables/:table/rows/:pk - mise à jour ─────────────────
     router.put('/tables/:table/rows/:pk', async (req, res) => {
         try {
             const row = await updateRow(req.params['table']!, decodePk(req.params['pk']!), req.body as Record<string, unknown>)

@@ -1,5 +1,5 @@
 """
-main.py — Point d'entrée du service IA.
+main.py - Point d'entrée du service IA.
 
 Démarrage :
   1. Ouvre/crée la base vectorielle Chroma
@@ -39,9 +39,9 @@ async def lifespan(app: FastAPI):
     observer.join()
 
 
-app = FastAPI(title="Service IA — Chatbot du projet", lifespan=lifespan)
+app = FastAPI(title="Service IA - Chatbot du projet", lifespan=lifespan)
 
-# Ce service n'est JAMAIS exposé publiquement (voir docker-compose.yml —
+# Ce service n'est JAMAIS exposé publiquement (voir docker-compose.yml -
 # pas de port publié). Seul le backend Node l'appelle, en réseau interne.
 app.add_middleware(
     CORSMiddleware,
@@ -70,7 +70,7 @@ def health():
 
 # ── Bouclier anti-jailbreak (1er filet, en entrée) ──────────────────────────
 # Correspondance sur des MOTS/PHRASES ENTIERS (frontières \b), pas sur de
-# simples sous-chaînes — évite les faux positifs (ex: "ignorer" ne doit pas
+# simples sous-chaînes - évite les faux positifs (ex: "ignorer" ne doit pas
 # déclencher juste parce qu'il contient "ignore"). Liste étendue à des
 # formulations de contournement courantes (FR/EN), en plus des mots isolés
 # déjà couverts.
@@ -98,7 +98,7 @@ _SHIELD_PATTERN = re.compile(
 # à detect_system_prompt_leak() avant qu'un fragment ne parte au client.
 _REDACT_STREAM_BUFFER = 300
 
-# Garde-fous de taille — défense en profondeur : le backend Node valide déjà
+# Garde-fous de taille - défense en profondeur : le backend Node valide déjà
 # ces limites, mais ce service ne doit jamais faire une confiance aveugle à
 # son appelant (même interne).
 _MAX_MESSAGE_CHARS = 4000
@@ -207,7 +207,7 @@ async def chat(
 
     # Le contexte compte n'est injecté QUE pour les questions réellement
     # personnelles. Pour une question générique ("comment envoyer une
-    # image ?"), on ne mélange jamais de données tenant dans le prompt — ça
+    # image ?"), on ne mélange jamais de données tenant dans le prompt - ça
     # renforce la discrétion du contexte compte ET c'est ce qui permet de
     # mettre en cache une réponse générique en toute sécurité (jamais de
     # données d'un tenant A resservies à un tenant B).
@@ -217,7 +217,7 @@ async def chat(
         if tenant_context:
             context = f"[Compte du client connecté]\n{tenant_context}\n\n---\n\n{context}"
 
-    # Log des questions qui échappent au Fast-Path — utile pour repérer les
+    # Log des questions qui échappent au Fast-Path - utile pour repérer les
     # sujets récurrents qui mériteraient une entrée Fast-Path dédiée.
     # On ne journalise QUE la question + langue, jamais le contexte enrichi
     # (qui peut contenir des données de compte), et on tronque par prudence.

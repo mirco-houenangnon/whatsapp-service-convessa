@@ -1,5 +1,5 @@
 /**
- * TenantManager.ts — Gestionnaire multi-tenant des sessions WhatsApp.
+ * TenantManager.ts - Gestionnaire multi-tenant des sessions WhatsApp.
  *
  * Chaque tenant a sa propre instance WhatsApp (socket Baileys indépendant).
  * Le numéro admin (PRIMARY) reste géré par WhatsAppManager séparément.
@@ -84,12 +84,12 @@ export class TenantManager extends EventEmitter {
     // Le Map `sessions` est en mémoire et vide à chaque redémarrage du process.
     // Sans cet appel, `isConnected()` renvoie false pour tous les tenants même
     // si leur statut en base est 'connected' et que leurs credentials Baileys
-    // sont toujours valides — d'où un 503 SESSION_NOT_CONNECTED trompeur sur
+    // sont toujours valides - d'où un 503 SESSION_NOT_CONNECTED trompeur sur
     // /api/v1/send juste après un redéploiement/redémarrage.
     // _initSession() réutilise les credentials persistées (useDbAuthState) :
     // la reconnexion se fait silencieusement, sans générer de nouveau QR.
     //
-    // FIX: Restaurer AUSSI les sessions 'disconnected' — elles ont peut-être été
+    // FIX: Restaurer AUSSI les sessions 'disconnected' - elles ont peut-être été
     // interrompues par un restart serveur pendant leur cycle de reconnexion.
 
     async restoreSessions(): Promise<void> {
@@ -193,7 +193,7 @@ export class TenantManager extends EventEmitter {
                     session.phone        = sock.user?.id ?? null
 
                     // Baileys JID format: "22990956919:19@s.whatsapp.net"
-                    // Le ":19" est le device ID — on doit l'ignorer pour avoir le vrai numéro
+                    // Le ":19" est le device ID - on doit l'ignorer pour avoir le vrai numéro
                     const jidPart  = session.phone?.split('@')[0] ?? ''           // "22990956919:19"
                     const rawPhone = jidPart.split(':')[0]?.replace(/[^0-9]/g, '') ?? null  // "22990956919"
 
@@ -209,7 +209,7 @@ export class TenantManager extends EventEmitter {
                             if (existingTenant) {
                                 logger.warn(
                                     { component: 'TenantManager', tenantId, conflictTenantId: existingTenant.id, phone: maskPhone(rawPhone) },
-                                    'Numéro WhatsApp déjà actif sur un autre tenant — connexion refusée'
+                                    'Numéro WhatsApp déjà actif sur un autre tenant - connexion refusée'
                                 )
                                 try { sock.end(undefined) } catch { /* ignoré */ }
                                 session.isConnected = false
@@ -248,7 +248,7 @@ export class TenantManager extends EventEmitter {
 
             sock.ev.on('creds.update', saveCreds)
 
-            // ── Messages entrants — capture des réponses aux boutons ────────────
+            // ── Messages entrants - capture des réponses aux boutons ────────────
             sock.ev.on('messages.upsert', async (m) => {
                 if (m.type !== 'notify') return
                 
@@ -307,7 +307,7 @@ export class TenantManager extends EventEmitter {
         }
     }
 
-    // ── Première connexion — QR scanné avec succès ─────────────────────────────
+    // ── Première connexion - QR scanné avec succès ─────────────────────────────
     // On NE génère PLUS la clé API automatiquement ici : le frontend doit
     // d'abord demander à l'utilisateur s'il possède un code de parrainage
     // (modal) puis appeler activateTenant() (via POST /api/v1/tenants/me/activate).
@@ -317,7 +317,7 @@ export class TenantManager extends EventEmitter {
     private async _onFirstConnection(tenant: Tenant, session: TenantSession): Promise<void> {
         logger.info(
             { component: 'TenantManager', tenantId: tenant.id },
-            'QR scanné avec succès — en attente d\'activation (code de parrainage éventuel)'
+            'QR scanné avec succès - en attente d\'activation (code de parrainage éventuel)'
         )
 
         this.emit('connected', tenant.id, {
@@ -326,7 +326,7 @@ export class TenantManager extends EventEmitter {
         })
     }
 
-    // ── Activation — appelée une fois que l'utilisateur a répondu au prompt ────
+    // ── Activation - appelée une fois que l'utilisateur a répondu au prompt ────
     // "possédez-vous un code de parrainage ?" (avec ou sans code). Calcule les
     // privilèges d'utilisation (illimité / durée / quota de messages) puis
     // génère la clé API définitive.
@@ -366,7 +366,7 @@ export class TenantManager extends EventEmitter {
                 usageType: privileges.usageType, messagesLimit: privileges.messagesLimit,
                 expiresAt: privileges.expiresAt, referralCode: trimmedCode,
             },
-            'Tenant activé — clé API générée avec privilèges'
+            'Tenant activé - clé API générée avec privilèges'
         )
 
         const session     = this.sessions.get(tenantId)
@@ -399,7 +399,7 @@ export class TenantManager extends EventEmitter {
                 `*Prochaines étapes :*\n` +
                 `1️⃣ Récupérez votre clé API dans votre espace Convessa\n` +
                 `2️⃣ Consultez la documentation et intégrez l'API dans votre application\n` +
-                `3️⃣ Envoyez votre premier message — c'est aussi simple que ça\n\n` +
+                `3️⃣ Envoyez votre premier message - c'est aussi simple que ça\n\n` +
                 `📖 Documentation : https://convessa.dev/docs\n` +
                 `💬 Contactez-nous depuis le site : https://convessa.dev/contact\n\n` +
                 `Votre clé API commence par : *${hint}*\n` +
@@ -440,7 +440,7 @@ export class TenantManager extends EventEmitter {
     // ── Webhook ────────────────────────────────────────────────────────────────
 
     private _callWebhook(url: string, payload: unknown): void {
-        // Fire-and-forget — n'attend pas la réponse
+        // Fire-and-forget - n'attend pas la réponse
         import('https').then(async ({ request }) => {
             try {
                 const body = JSON.stringify(payload)
@@ -486,10 +486,10 @@ export class TenantManager extends EventEmitter {
     /**
      * Envoie un message depuis la session propre du tenant.
      *
-     * IMPORTANT — `timeoutMs` est un filet de sécurité INTERNE (par défaut
+     * IMPORTANT - `timeoutMs` est un filet de sécurité INTERNE (par défaut
      * `config.send.safetyTimeoutMs`, 120s) : il évite qu'une promesse Baileys
      * bloquée ne reste ouverte indéfiniment en mémoire. Ce n'est PAS un
-     * timeout "réponse HTTP" — la route /send répond immédiatement au client
+     * timeout "réponse HTTP" - la route /send répond immédiatement au client
      * et ne dépend jamais de la durée réelle de cet envoi (voir send.ts).
      * Un média volumineux peut légitimement prendre plus de 15s à uploader ;
      * le rendre bloquant pour le client causait de faux échecs alors que le

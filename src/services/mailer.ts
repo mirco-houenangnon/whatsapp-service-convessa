@@ -1,7 +1,7 @@
 /**
- * mailer.ts — Envoi d'alertes e-mail via nodemailer.
+ * mailer.ts - Envoi d'alertes e-mail via nodemailer.
  * Utilisé uniquement lors d'une déconnexion définitive du numéro administrateur.
- * Une seule tentative par événement — l'échec est logué mais ne bloque pas le service.
+ * Une seule tentative par événement - l'échec est logué mais ne bloque pas le service.
  */
 
 import nodemailer from 'nodemailer'
@@ -18,7 +18,7 @@ type AlertConfig = NonNullable<AppConfig['alert']>
 
 /**
  * Envoie un e-mail d'alerte de déconnexion.
- * Ne lève jamais d'erreur — les échecs sont silencieux pour le service.
+ * Ne lève jamais d'erreur - les échecs sont silencieux pour le service.
  */
 export async function sendDisconnectAlert(
     alertConfig: AlertConfig,
@@ -33,7 +33,7 @@ export async function sendDisconnectAlert(
             : undefined,
     })
 
-    const subject = `⚠️ WhatsApp Service — Déconnexion détectée`
+    const subject = `⚠️ WhatsApp Service - Déconnexion détectée`
 
     const html = `
 <!DOCTYPE html>

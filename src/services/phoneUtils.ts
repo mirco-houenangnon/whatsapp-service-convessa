@@ -1,5 +1,5 @@
 /**
- * phoneUtils.ts — Normalisation des numéros de téléphone pour WhatsApp.
+ * phoneUtils.ts - Normalisation des numéros de téléphone pour WhatsApp.
  *
  * WhatsApp attend le format E.164 sans le + :
  *   indicatif pays + numéro local sans zéro de tête
@@ -31,7 +31,7 @@
  * Utilisé pour détecter et supprimer les zéros/préfixes de tête erronés.
  */
 const COUNTRY_RULES: Record<string, { localLength: number; stripPrefixes?: string[] }> = {
-  '229': { localLength: 8,  stripPrefixes: ['01'] }, // Bénin — ancien préfixe opérateur 01
+  '229': { localLength: 8,  stripPrefixes: ['01'] }, // Bénin - ancien préfixe opérateur 01
   '225': { localLength: 10 },                         // Côte d'Ivoire
   '221': { localLength: 9  },                         // Sénégal
   '226': { localLength: 8  },                         // Burkina Faso
@@ -87,8 +87,8 @@ export function normalizePhone(raw: string): string {
         }
     }
 
-    // 5. Pas d'indicatif connu détecté — retirer juste le zéro de tête s'il existe
-    //    (numéro local sans indicatif — le frontend doit envoyer E.164)
+    // 5. Pas d'indicatif connu détecté - retirer juste le zéro de tête s'il existe
+    //    (numéro local sans indicatif - le frontend doit envoyer E.164)
     if (digits.startsWith('0')) {
         return digits.slice(1)
     }

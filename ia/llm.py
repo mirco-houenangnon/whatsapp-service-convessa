@@ -1,5 +1,5 @@
 """
-llm.py — Appel au modèle de langage auto-hébergé (Ollama).
+llm.py - Appel au modèle de langage auto-hébergé (Ollama).
 Aucune donnée ne quitte jamais ton infrastructure : Ollama tourne dans ton
 propre conteneur Docker, pas d'API externe.
 """

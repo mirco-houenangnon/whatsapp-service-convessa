@@ -1,5 +1,5 @@
 /**
- * OtpStore.ts — Codes OTP — MySQL.
+ * OtpStore.ts - Codes OTP - MySQL.
  */
 
 import { createHash, randomInt } from 'crypto'

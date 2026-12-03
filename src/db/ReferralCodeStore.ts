@@ -1,5 +1,5 @@
 /**
- * ReferralCodeStore.ts — Codes de parrainage — MySQL.
+ * ReferralCodeStore.ts - Codes de parrainage - MySQL.
  */
 
 import { v4 as uuidv4 }   from 'uuid'

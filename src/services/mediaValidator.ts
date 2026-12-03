@@ -1,5 +1,5 @@
 /**
- * mediaValidator.ts — Validation des médias selon les contraintes WhatsApp.
+ * mediaValidator.ts - Validation des médias selon les contraintes WhatsApp.
  *
  * Limites officielles WhatsApp :
  *   Image    : JPEG, PNG                         → max 5 MB
@@ -25,12 +25,12 @@ const MEDIA_RULES: Record<MediaType, {
     image: {
         maxBytes: 5 * 1024 * 1024,   // 5 MB
         mimes:    ['image/jpeg', 'image/jpg', 'image/png'],
-        label:    'Image (JPEG, PNG — max 5 MB)',
+        label:    'Image (JPEG, PNG - max 5 MB)',
     },
     video: {
         maxBytes: 16 * 1024 * 1024,  // 16 MB
         mimes:    ['video/mp4'],
-        label:    'Vidéo MP4 (H.264 + AAC — max 16 MB)',
+        label:    'Vidéo MP4 (H.264 + AAC - max 16 MB)',
     },
     audio: {
         maxBytes: 16 * 1024 * 1024,  // 16 MB

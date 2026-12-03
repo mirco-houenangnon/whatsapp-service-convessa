@@ -1,5 +1,5 @@
 /**
- * SessionStore.ts — Persistance des sessions Baileys — MySQL.
+ * SessionStore.ts - Persistance des sessions Baileys - MySQL.
  */
 
 import type { AuthenticationCreds, AuthenticationState, SignalDataTypeMap, SignalDataSet } from '@whiskeysockets/baileys'
@@ -18,14 +18,14 @@ export async function useDbAuthState(sessionId: string): Promise<{ state: Authen
     async function readCreds(): Promise<AuthenticationCreds> {
         const rows = await query<SessionRow>('SELECT creds_iv, creds_tag, creds_data FROM wa_sessions WHERE id = ?', [sessionId])
         const row  = rows[0]
-        if (!row) { logger.info({ component: 'SessionStore', sessionId }, 'Aucune session — initialisation'); return initAuthCreds() }
+        if (!row) { logger.info({ component: 'SessionStore', sessionId }, 'Aucune session - initialisation'); return initAuthCreds() }
         try {
             const json  = decrypt({ iv: row.creds_iv, tag: row.creds_tag, data: row.creds_data }, config.sessionEncryptionKey)
             const creds = JSON.parse(json, BufferJSON.reviver) as AuthenticationCreds
             logger.info({ component: 'SessionStore', sessionId, registered: creds.registered }, 'Session restaurée')
             return creds
         } catch (err) {
-            logger.error({ component: 'SessionStore', err }, 'Credentials corrompus — réinitialisation')
+            logger.error({ component: 'SessionStore', err }, 'Credentials corrompus - réinitialisation')
             return initAuthCreds()
         }
     }

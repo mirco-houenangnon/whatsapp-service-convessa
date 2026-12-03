@@ -1,5 +1,5 @@
 /**
- * AdminStore.ts — Administrateurs Convessa — MySQL.
+ * AdminStore.ts - Administrateurs Convessa - MySQL.
  */
 
 import { query, execute }  from './connection.js'

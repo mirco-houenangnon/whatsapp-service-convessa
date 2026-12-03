@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Convessa | Panel WhatsApp</title>
     <link rel="icon" type="image/png" href="/favicon.png" />
-    <meta name="description" content="Tableau de bord du service WhatsApp — connexion QR, statut et activité en temps réel.">
+    <meta name="description" content="Tableau de bord du service WhatsApp - connexion QR, statut et activité en temps réel.">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -90,7 +90,7 @@
         <div id="user-info">
             <div class="user-header">
                 <div class="user-avatar"><i data-lucide="user" style="width:18px"></i></div>
-                <div><div id="user-name">—</div><div id="user-phone">—</div></div>
+                <div><div id="user-name">-</div><div id="user-phone">-</div></div>
             </div>
         </div>
         <div id="qr-wrapper">
@@ -141,7 +141,7 @@
 </div>
 <div id="toast"><i data-lucide="info" style="width:18px"></i><span id="toast-text"></span></div>
 <script>
-    // Connexion Socket.io — token optionnel (vide en dev sans BRIDGE_API_KEY)
+    // Connexion Socket.io - token optionnel (vide en dev sans BRIDGE_API_KEY)
     const SOCKET_TOKEN = '';
     const socket = io({ auth: SOCKET_TOKEN ? { token: SOCKET_TOKEN } : {} });
 
@@ -178,7 +178,7 @@
         btnLogout.style.display = 'inline-flex';
         if (data?.phone || data?.name) {
             userNameEl.textContent  = data.name || 'Compte WhatsApp';
-            userPhoneEl.textContent = data.phone || '—';
+            userPhoneEl.textContent = data.phone || '-';
             userInfo.classList.add('visible');
         }
         lucide.createIcons();
@@ -194,8 +194,8 @@
         qrHint.style.display = '';
         btnLogout.style.display = 'none';
         userInfo.classList.remove('visible');
-        userNameEl.textContent = '—';
-        userPhoneEl.textContent = '—';
+        userNameEl.textContent = '-';
+        userPhoneEl.textContent = '-';
         lucide.createIcons();
     }
 
@@ -239,13 +239,13 @@
     socket.on('ready', (data) => {
         setConnected(data);
         showToast('Connexion WhatsApp établie avec succès');
-        addEvent('wifi', 'Connexion établie', `Compte : ${data?.name || '—'} (${data?.phone || '—'})`);
+        addEvent('wifi', 'Connexion établie', `Compte : ${data?.name || '-'} (${data?.phone || '-'})`);
     });
 
     socket.on('logged_out', (data) => {
         setDisconnected();
         const reason = data?.reason || 'inconnu';
-        showToast('Session déconnectée — ' + reason);
+        showToast('Session déconnectée - ' + reason);
         addEvent('log-out', 'Déconnexion', `Raison : ${reason}`);
     });
 
@@ -267,10 +267,10 @@
 
     // Garde-fou : si l'authentification/connexion Socket.io échoue (ex: mauvaise
     // configuration serveur), on l'affiche clairement au lieu de laisser la page
-    // silencieuse sans QR ni statut — plus jamais un échec invisible.
+    // silencieuse sans QR ni statut - plus jamais un échec invisible.
     socket.on('connect_error', (err) => {
         console.error('[Socket.io] Erreur de connexion :', err.message);
-        statusText.textContent = 'Erreur de connexion temps réel — voir console';
+        statusText.textContent = 'Erreur de connexion temps réel - voir console';
         statusPill.className = '';
         showToast('Connexion temps réel impossible : ' + err.message);
         addEvent('alert-triangle', 'Erreur Socket.io', err.message);

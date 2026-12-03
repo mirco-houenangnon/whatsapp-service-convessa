@@ -420,7 +420,7 @@ export function adminRouter(tenantManager: TenantManager): Router {
         }
     })
 
-    // ── POST /api/admin/tenants/:id/suspend — Suspendre un tenant ─────────────────
+    // ── POST /api/admin/tenants/:id/suspend - Suspendre un tenant ─────────────────
     router.post('/tenants/:id/suspend', requireAdminAuth, async (req, res) => {
         const tenantId = req.params['id'] as string
         const { reason } = req.body as { reason?: string }
@@ -448,7 +448,7 @@ export function adminRouter(tenantManager: TenantManager): Router {
 
             // Notifier le tenant via WhatsApp si son numéro est connu
             if (tenant.phone) {
-                const msg = `⚠️ *Convessa — Suspension de compte*\n\n` +
+                const msg = `⚠️ *Convessa - Suspension de compte*\n\n` +
                     `Votre accès à l'API Convessa a été temporairement suspendu.\n\n` +
                     `*Raison :* ${reason.trim()}\n\n` +
                     `Si vous pensez qu'il s'agit d'une erreur, contactez notre support sur convessa.dev/contact.`
@@ -465,7 +465,7 @@ export function adminRouter(tenantManager: TenantManager): Router {
         }
     })
 
-    // ── POST /api/admin/tenants/:id/unsuspend — Réactiver un tenant ───────────────
+    // ── POST /api/admin/tenants/:id/unsuspend - Réactiver un tenant ───────────────
     router.post('/tenants/:id/unsuspend', requireAdminAuth, async (req, res) => {
         const tenantId = req.params['id'] as string
 

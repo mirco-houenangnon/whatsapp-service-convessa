@@ -1,18 +1,18 @@
 /**
- * chatbotProxy.ts — Route PUBLIQUE appelée par le frontend (widget de chat).
+ * chatbotProxy.ts - Route PUBLIQUE appelée par le frontend (widget de chat).
  *
  * CORRECTIF (santé) : la route /health ne fait plus qu'un ping léger vers
  * ia-service (/health), sans déclencher une génération complète du LLM.
  * L'ancienne version appelait /chat avec un vrai message "ping", ce qui
- * attend une réponse complète du modèle (10-60s sur CPU) — largement plus
+ * attend une réponse complète du modèle (10-60s sur CPU) - largement plus
  * long que le timeout de 4s côté widget, donc le bouton ne s'affichait jamais.
  *
  * Le service ia-service ne devient "healthy" côté FastAPI qu'une fois
  * l'indexation terminée (le lifespan startup bloque avant d'accepter des
- * requêtes) — /health suffit donc déjà comme signal de disponibilité réelle.
+ * requêtes) - /health suffit donc déjà comme signal de disponibilité réelle.
  *
  * CORRECTIF (sécurité) : POST / exige désormais un token Firebase valide
- * (requireFirebaseAuth), comme demandé — le chatbot reste réservé aux
+ * (requireFirebaseAuth), comme demandé - le chatbot reste réservé aux
  * clients connectés, exactement comme prévu. Avant ce correctif, rien
  * n'empêchait un appelant de contourner le widget et d'appeler cette route
  * directement sans être authentifié (le widget ne masquait le bouton que
@@ -30,7 +30,7 @@ const MAX_HISTORY_ITEMS = 12
 const MAX_HISTORY_ITEM_CHARS = 2000
 
 // Rate Limiter en mémoire : 10 requêtes / minute par utilisateur authentifié.
-// Pas de Redis pour l'instant (mono-instance) — si le backend est scalé
+// Pas de Redis pour l'instant (mono-instance) - si le backend est scalé
 // horizontalement un jour, cette limite deviendra "10 x nb d'instances" et
 // il faudra migrer vers un store partagé (Redis) à ce moment-là.
 const rateLimitMap = new Map<string, { count: number, resetTime: number }>()
@@ -68,7 +68,7 @@ function checkRateLimit(key: string): boolean {
     return true
 }
 
-// CORRECTIF : borne la taille de l'historique envoyé par le client — sans ça,
+// CORRECTIF : borne la taille de l'historique envoyé par le client - sans ça,
 // rien n'empêchait un appelant de contourner le widget et d'envoyer un
 // historique arbitrairement long, gonflant le coût de chaque appel LLM.
 function sanitizeHistory(raw: unknown): Array<Record<string, unknown>> {
@@ -87,7 +87,7 @@ function sanitizeHistory(raw: unknown): Array<Record<string, unknown>> {
 export function chatbotProxyRouter(): Router {
     const router = Router()
 
-    // ── GET /health — vérifié par le frontend pour afficher/masquer le widget ──
+    // ── GET /health - vérifié par le frontend pour afficher/masquer le widget ──
     // Reste public : ne renvoie qu'un booléen de disponibilité, aucune donnée.
     router.get('/health', async (_req, res) => {
         if (!config.iaServiceUrl) {
@@ -177,7 +177,7 @@ export function chatbotProxyRouter(): Router {
             }
 
             // CORRECTIF : les sources calculées par le RAG étaient reçues du
-            // service IA puis silencieusement jetées ici — elles sont
+            // service IA puis silencieusement jetées ici - elles sont
             // maintenant transmises au frontend.
             const data = await response.json() as { answer: string; sources?: string[] }
             res.json({ success: true, answer: data.answer, sources: data.sources ?? [] })

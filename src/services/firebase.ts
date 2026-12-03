@@ -1,9 +1,9 @@
 /**
- * firebase.ts — Initialisation du SDK Firebase Admin.
+ * firebase.ts - Initialisation du SDK Firebase Admin.
  *
  * Supporte deux modes de configuration :
- *   1. FIREBASE_SERVICE_ACCOUNT_JSON  — contenu JSON de la clé de service (recommandé CI/CD)
- *   2. FIREBASE_SERVICE_ACCOUNT_PATH  — chemin vers le fichier JSON (dev local)
+ *   1. FIREBASE_SERVICE_ACCOUNT_JSON  - contenu JSON de la clé de service (recommandé CI/CD)
+ *   2. FIREBASE_SERVICE_ACCOUNT_PATH  - chemin vers le fichier JSON (dev local)
  *
  * Le module exporte `firebaseAuth` prête à vérifier les ID tokens Firebase
  * (Google, GitHub, etc.).
@@ -24,7 +24,7 @@ function loadServiceAccount(): ServiceAccount {
         } catch {
             logger.error(
                 { component: 'Firebase' },
-                'FIREBASE_SERVICE_ACCOUNT_JSON invalide — JSON malformé'
+                'FIREBASE_SERVICE_ACCOUNT_JSON invalide - JSON malformé'
             )
             process.exit(1)
         }
@@ -66,7 +66,7 @@ function initFirebase() {
 
 initFirebase()
 
-/** Instance Firebase Auth — vérifie les ID tokens côté serveur */
+/** Instance Firebase Auth - vérifie les ID tokens côté serveur */
 export const firebaseAuth = getAuth()
 
 logger.info({ component: 'Firebase' }, 'Firebase Admin SDK initialisé')

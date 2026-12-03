@@ -21,7 +21,7 @@ import {
 
 const SESSION_ID = 'primary'
 
-// Logger Baileys — objet simple avec les 6 niveaux attendus par Baileys v7
+// Logger Baileys - objet simple avec les 6 niveaux attendus par Baileys v7
 // On ne logue rien (silent) mais on respecte l'interface exacte attendue (ILogger)
 const baileysLogger = {
     level: 'silent' as const,
@@ -64,7 +64,7 @@ export class WhatsAppManager extends EventEmitter {
 
     async init(): Promise<void> {
         if (this.isInitializing) {
-            logger.debug({ component: 'WhatsAppManager' }, 'Init déjà en cours — ignoré')
+            logger.debug({ component: 'WhatsAppManager' }, 'Init déjà en cours - ignoré')
             return
         }
 
@@ -96,7 +96,7 @@ export class WhatsAppManager extends EventEmitter {
                 markOnlineOnConnect: true,
             })
 
-            logger.info({ component: 'WhatsAppManager' }, 'Socket créé — attente connexion...')
+            logger.info({ component: 'WhatsAppManager' }, 'Socket créé - attente connexion...')
 
             // ── Événements de connexion ──────────────────────────────────────
             this.sock.ev.on('connection.update', async (update) => {
@@ -127,11 +127,11 @@ export class WhatsAppManager extends EventEmitter {
 
                     logger.warn(
                         { component: 'WhatsAppManager', statusCode, shouldReconnect },
-                        `Connexion fermée — code: ${statusCode ?? 'inconnu'}`
+                        `Connexion fermée - code: ${statusCode ?? 'inconnu'}`
                     )
 
                     if (isLoggedOut) {
-                        // Déconnexion définitive — session révoquée par WhatsApp
+                        // Déconnexion définitive - session révoquée par WhatsApp
                         await updateSessionStatus(SESSION_ID, 'revoked')
                         this.emit('logged_out', { reason: 'session_revoked' })
 
@@ -148,7 +148,7 @@ export class WhatsAppManager extends EventEmitter {
                         setTimeout(() => this.init(), 500)
 
                     } else {
-                        // Déconnexion temporaire — tentative de reconnexion
+                        // Déconnexion temporaire - tentative de reconnexion
                         await updateSessionStatus(SESSION_ID, 'disconnected')
                         this.emit('status_update', { status: 'disconnected', reason: 'network' })
 
@@ -359,7 +359,7 @@ export class WhatsAppManager extends EventEmitter {
 
     // ── Groupes (compte admin) ────────────────────────────────────────────────
     // Utilisé pour le groupe WhatsApp dédié aux notifications "Messages depuis
-    // Contact" : création, gestion des participants, renommage — depuis le
+    // Contact" : création, gestion des participants, renommage - depuis le
     // backoffice, sans configuration manuelle préalable.
 
     /**
@@ -503,7 +503,7 @@ export class WhatsAppManager extends EventEmitter {
      */
     getConnectedJid(): string | null {
         if (!this.isConnected || !this.connectedPhone) return null
-        // Format Baileys : "22912345678:19@s.whatsapp.net" — on retire le device ID
+        // Format Baileys : "22912345678:19@s.whatsapp.net" - on retire le device ID
         const rawNumber = this.connectedPhone.split('@')[0]?.split(':')[0] ?? ''
         if (!rawNumber) return null
         return `${rawNumber}@s.whatsapp.net`

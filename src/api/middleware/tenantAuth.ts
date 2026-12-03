@@ -1,5 +1,5 @@
 /**
- * tenantAuth.ts — Authentification par clé API tenant (pk_convessa_...).
+ * tenantAuth.ts - Authentification par clé API tenant (pk_convessa_...).
  *
  * Le développeur inclut sa clé dans le header X-Api-Key.
  * On vérifie le hash SHA-256 contre la table wa_tenants.
@@ -19,7 +19,7 @@ declare global {
     }
 }
 
-// Préfixes valides — on accepte pk_convessa_ (nouveau) et wag_live_ (legacy)
+// Préfixes valides - on accepte pk_convessa_ (nouveau) et wag_live_ (legacy)
 const VALID_PREFIXES = ['pk_convessa_', 'wag_live_']
 
 export const requireTenantApiKey: RequestHandler = async (req, res, next) => {

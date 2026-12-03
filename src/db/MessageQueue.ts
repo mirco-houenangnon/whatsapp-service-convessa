@@ -1,5 +1,5 @@
 /**
- * MessageQueue.ts — File d'attente des messages — MySQL.
+ * MessageQueue.ts - File d'attente des messages - MySQL.
  */
 
 import { v4 as uuidv4 }       from 'uuid'

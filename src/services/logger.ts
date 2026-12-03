@@ -1,5 +1,5 @@
 /**
- * logger.ts — Instance pino configurée.
+ * logger.ts - Instance pino configurée.
  * Format JSON en production, lisible (pino-pretty) en développement.
  * Les numéros de téléphone ne doivent jamais apparaître en clair dans les logs.
  */
@@ -35,7 +35,7 @@ export const logger = pino(
  *   "22997123456"   → "229XXXXX56"
  */
 export function maskPhone(phone: string | null | undefined): string {
-    if (!phone) return '—'
+    if (!phone) return '-'
     const clean = phone.replace(/\s/g, '')
     if (clean.length <= 4) return clean
     const start = clean.slice(0, clean.startsWith('+') ? 4 : 3)

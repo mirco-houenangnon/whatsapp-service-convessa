@@ -1,4 +1,4 @@
-name: 🚀 Deploy Backend — VPS
+name: 🚀 Deploy Backend - VPS
 
 on:
   push:
@@ -22,7 +22,7 @@ jobs:
           script: |
             set -e
             echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
-            echo "🔄 Deploy Backend — $(date '+%Y-%m-%d %H:%M:%S')"
+            echo "🔄 Deploy Backend - $(date '+%Y-%m-%d %H:%M:%S')"
             echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
 
             cd /var/www/convessa/backend
@@ -41,7 +41,7 @@ jobs:
             if docker inspect convessa_backend | grep -q '"Running": true'; then
               echo "✅ Backend opérationnel !"
             else
-              echo "❌ Backend en échec — voir logs :"
+              echo "❌ Backend en échec - voir logs :"
               docker logs convessa_backend --tail 30
               exit 1
             fi

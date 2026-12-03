@@ -1,6 +1,6 @@
 /**
- * ContactStore.ts — Messages de contact (formulaire du site) et fil de
- * réponses admin associé — MySQL.
+ * ContactStore.ts - Messages de contact (formulaire du site) et fil de
+ * réponses admin associé - MySQL.
  *
  * Un "ContactMessage" est la demande initiale envoyée par un visiteur.
  * Chaque "ContactReply" est une réponse envoyée par un administrateur,

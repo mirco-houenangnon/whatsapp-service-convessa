@@ -1,5 +1,5 @@
 /**
- * PaymentStore.ts — Paiements d'abonnement — MySQL.
+ * PaymentStore.ts - Paiements d'abonnement - MySQL.
  */
 
 import { v4 as uuidv4 }   from 'uuid'

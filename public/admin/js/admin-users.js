@@ -44,8 +44,8 @@
             const initial = (user.display_name || user.email || '?')[0].toUpperCase();
             const displayName = user.display_name || 'Utilisateur';
             const userId = user.firebase_uid ? user.firebase_uid.substring(0, 8) : user.id;
-            const email = user.email || '—';
-            const phone = user.phone ? maskPhone(user.phone) : '—';
+            const email = user.email || '-';
+            const phone = user.phone ? maskPhone(user.phone) : '-';
             const statusClass = user.active ? 'active' : 'inactive';
             const statusLabel = user.active ? 'Actif' : 'Inactif';
             const statusIcon = user.active 
@@ -178,8 +178,8 @@
         const initial = (user.display_name || user.email || '?')[0].toUpperCase();
         const displayName = user.display_name || 'Utilisateur';
         const userId = user.firebase_uid ? user.firebase_uid.substring(0, 8) : user.id;
-        const email = user.email || '—';
-        const phone = user.phone ? maskPhone(user.phone) : '—';
+        const email = user.email || '-';
+        const phone = user.phone ? maskPhone(user.phone) : '-';
         const statusClass = user.active ? 'active' : 'inactive';
         const statusLabel = user.active ? 'Actif' : 'Inactif';
         const statusIcon = user.active 

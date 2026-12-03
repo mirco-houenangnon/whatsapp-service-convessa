@@ -1,5 +1,5 @@
 /**
- * connection.ts — Pool de connexion MySQL (mysql2).
+ * connection.ts - Pool de connexion MySQL (mysql2).
  * Un pool unique partagé dans tout le service.
  */
 

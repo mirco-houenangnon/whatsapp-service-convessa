@@ -1095,10 +1095,10 @@ footer {
 }
 
 /* ----------------------------------------------------------------------------------------------------------------------------
-   RESPONSIVE — header, nav, tables, footer, modales
+   RESPONSIVE - header, nav, tables, footer, modales
    ---------------------------------------------------------------------------------------------------------------------------- */
 
-/* Bouton hamburger — caché par défaut sur desktop */
+/* Bouton hamburger - caché par défaut sur desktop */
 .hamburger-btn {
   display: none;
   background: rgba(255,255,255,0.15);
@@ -1231,7 +1231,7 @@ footer {
   .nav-tab { padding: 0.5rem 1rem; font-size: 0.875rem; }
 }
 
-/* ── Mobile (≤ 768px) — hamburger menu ── */
+/* ── Mobile (≤ 768px) - hamburger menu ── */
 @media (max-width: 768px) {
   /* Header */
   header {
@@ -1251,7 +1251,7 @@ footer {
   .header-nav { display: none; }
   .hamburger-btn { display: flex; }
 
-  /* Header right — masquer le nom, garder avatar + logout */
+  /* Header right - masquer le nom, garder avatar + logout */
   .header-right { padding-left: 0; border-left: none; gap: 0.375rem; }
   .admin-name { display: none; }
   .admin-profile { padding: 0.375rem 0.5rem; }

@@ -32,7 +32,7 @@
         const res = await apiFetch('/api/admin/contact/unread-count');
         const data = await res.json();
         if (data.success) updateContactBadge(data.count);
-      } catch (err) { /* silencieux — badge non bloquant */ }
+      } catch (err) { /* silencieux - badge non bloquant */ }
     }
 
     async function loadContactMessages(page) {
@@ -135,7 +135,7 @@
       const body = document.getElementById('contactThreadBody');
       let html = `
         <div class="contact-bubble inbound" style="max-width:65%;width:fit-content;padding:6px 10px;border-radius:8px;font-size:13px;line-height:1.4;background:#fff;color:#111b21;border:1px solid #e8ecef;border-top-left-radius:2px;align-self:flex-start;margin-bottom:2px;">
-          <div class="bubble-label" style="font-size:11px;font-weight:700;color:#128C7E;margin-bottom:2px;">${esc(msg.name)} — ${esc(msg.subject)}</div>
+          <div class="bubble-label" style="font-size:11px;font-weight:700;color:#128C7E;margin-bottom:2px;">${esc(msg.name)} - ${esc(msg.subject)}</div>
           ${esc(msg.message)}
           <div class="bubble-time" style="font-size:10px;color:#8b969b;margin-top:2px;text-align:right;">${formatDate(msg.createdAt)}</div>
         </div>
@@ -145,7 +145,7 @@
           ? `<div class="bubble-media" style="display:flex;align-items:center;gap:4px;background:rgba(0,0,0,0.06);border-radius:6px;padding:4px 8px;margin-bottom:4px;font-size:12px;font-weight:600;color:#333;border:1px solid rgba(0,0,0,0.08);">📎 ${esc(r.mediaName || r.mediaType)}</div>`
           : '';
         const errorHtml = r.status === 'failed'
-          ? `<div class="bubble-error" style="font-size:11px;color:#b91c1c;margin-top:3px;font-weight:600;">Échec de l'envoi${r.errorMessage ? ' — ' + esc(r.errorMessage) : ''}</div>`
+          ? `<div class="bubble-error" style="font-size:11px;color:#b91c1c;margin-top:3px;font-weight:600;">Échec de l'envoi${r.errorMessage ? ' - ' + esc(r.errorMessage) : ''}</div>`
           : '';
         const bgColor = r.status === 'failed' ? '#fee2e2' : '#d9fdd3';
         const border = r.status === 'failed' ? 'border:1px solid #fca5a5;' : '';
@@ -304,7 +304,7 @@
         contactGroupState.participants = data.participants || [];
 
         document.getElementById('contactGroupStatusLabel').textContent = contactGroupStatusLabelText();
-      } catch (err) { /* silencieux — non bloquant */ }
+      } catch (err) { /* silencieux - non bloquant */ }
     }
 
     function renderContactGroupParticipants() {

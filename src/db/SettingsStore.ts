@@ -1,5 +1,5 @@
 /**
- * SettingsStore.ts — Paramètres applicatifs clé/valeur — MySQL.
+ * SettingsStore.ts - Paramètres applicatifs clé/valeur - MySQL.
  *
  * Utilisé notamment pour stocker le JID du groupe WhatsApp admin dédié aux
  * notifications "Messages depuis Contact", créé depuis le backoffice.

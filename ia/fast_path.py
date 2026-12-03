@@ -1,5 +1,5 @@
 """
-fast_path.py — Réponses instantanées pour les questions récurrentes simples.
+fast_path.py - Réponses instantanées pour les questions récurrentes simples.
 Couvre la documentation officielle Convessa sans faux-positifs.
 Règle stricte : AUCUN EMOJI.
 
@@ -498,7 +498,7 @@ def _fuzzy_keyword_match(q_words: list[str], keyword: str) -> bool:
     mot de plus de 1-2 caractères ("comnent"/"comment", "webhok"/"webhook").
     Sans ce garde-fou, un mot-clé composé comme "pk_convessa" (11 caractères)
     était jugé "assez proche" de "convessa" (8 caractères) par le seul ratio
-    de similarité — ce n'est pas une faute de frappe, c'est un mot différent
+    de similarité - ce n'est pas une faute de frappe, c'est un mot différent
     qui contient l'autre comme sous-chaîne. Ce cas précis faisait matcher
     n'importe quelle question mentionnant "Convessa" avec la réponse sur la
     clé API. Une différence de longueur > 2 exclut désormais ce cas tout en
@@ -547,7 +547,7 @@ def check_fast_path(question: str) -> tuple[str, list[str]] | None:
                 suggestions = get_contextual_suggestions(q_lower)
                 return item["answer"], suggestions
 
-    # RÈGLE 4 (fallback) : Correspondance approximative — tolère les fautes de
+    # RÈGLE 4 (fallback) : Correspondance approximative - tolère les fautes de
     # frappe (ex. "connceter whatapp") quand aucune correspondance exacte n'a
     # été trouvée à la règle 3. Ne s'applique qu'aux mêmes patterns, avec le
     # même filtrage tech/personnel déjà effectué ci-dessus.

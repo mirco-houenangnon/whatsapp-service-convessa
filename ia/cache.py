@@ -1,5 +1,5 @@
 """
-cache.py — Cache mémoire des réponses RAG+LLM pour questions non-personnelles.
+cache.py - Cache mémoire des réponses RAG+LLM pour questions non-personnelles.
 
 Portée volontairement réduite (v1) : correspondance sur question NORMALISÉE
 (minuscule, sans accents, ponctuation/espaces réduits), pas une similarité
@@ -12,7 +12,7 @@ correspondance par similarité vectorielle, avec un seuil de distance strict.
 
 RÈGLE DE SÉCURITÉ IMPORTANTE : ce cache est PARTAGÉ entre tous les
 utilisateurs. Il ne doit JAMAIS recevoir de réponse générée à partir du
-contexte compte d'un tenant (voir main.py — le cache n'est alimenté/consulté
+contexte compte d'un tenant (voir main.py - le cache n'est alimenté/consulté
 que pour les questions jugées non-personnelles), sous peine de fuite de
 données d'un client vers un autre.
 """

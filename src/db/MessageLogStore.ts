@@ -1,5 +1,5 @@
 /**
- * MessageLogStore.ts — Journal des messages tenant — MySQL.
+ * MessageLogStore.ts - Journal des messages tenant - MySQL.
  */
 
 import { v4 as uuidv4 }   from 'uuid'

@@ -1,5 +1,5 @@
 /**
- * SubscriptionPlanStore.ts — Plans d'abonnement — MySQL.
+ * SubscriptionPlanStore.ts - Plans d'abonnement - MySQL.
  *
  * ── Plans actifs (à créer depuis le backoffice Admin > Plans) ─────────────
  *

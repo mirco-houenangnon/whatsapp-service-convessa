@@ -14,6 +14,7 @@ import {
     deleteTenant,
     listTenants,
 }                               from '../../db/TenantStore.js'
+import { listLoggedMessagesForTenant } from '../../db/MessageLogStore.js'
 import { TenantManager }       from '../../whatsapp/TenantManager.js'
 import { config }              from '../../config.js'
 import { logger, maskPhone }   from '../../services/logger.js'
@@ -342,6 +343,80 @@ export function tenantsRouter(tenantManager: TenantManager): Router {
         } catch (err) {
             logger.error({ component: 'API', err }, 'Erreur suppression tenant (self-service)')
             res.status(500).json({ success: false, error: { code: 'INTERNAL_ERROR', message: 'Erreur lors de la suppression' } })
+        }
+    })
+
+    // ── GET /api/v1/tenants/me/logs — historique des messages envoyés ──────────
+    router.get('/tenants/me/logs', rateLimit, requireFirebaseAuth, async (req, res) => {
+        const tenant = await getTenantByUserUid(req.firebaseUser!.uid)
+        if (!tenant) {
+            res.status(404).json({ success: false, error: { code: 'TENANT_NOT_FOUND', message: 'Aucune session liée à ce compte' } })
+            return
+        }
+        const limit = Math.min(parseInt(req.query['limit'] as string) || 50, 200)
+        const logs  = await listLoggedMessagesForTenant(tenant.id, limit)
+        res.json({
+            success: true,
+            tenantId: tenant.id,
+            count: logs.length,
+            logs: logs.map(m => ({
+                id:           m.id,
+                to:           maskPhone(m.toJid),
+                toType:       m.toType,
+                message:      m.message ? m.message.substring(0, 100) + (m.message.length > 100 ? '…' : '') : null,
+                hasMedia:     m.hasMedia,
+                mediaType:    m.mediaType,
+                status:       m.status,
+                errorCode:    m.errorCode,
+                errorMessage: m.errorMessage,
+                waMessageId:  m.waMessageId,
+                createdAt:    m.createdAt,
+                sentAt:       m.sentAt,
+            })),
+        })
+    })
+
+    // ── POST /api/v1/tenants/me/webhook/test — tester l'URL du webhook ─────────
+    router.post('/tenants/me/webhook/test', rateLimit, requireFirebaseAuth, async (req, res) => {
+        const tenant = await getTenantByUserUid(req.firebaseUser!.uid)
+        if (!tenant) {
+            res.status(404).json({ success: false, error: { code: 'TENANT_NOT_FOUND', message: 'Aucune session liée à ce compte' } })
+            return
+        }
+        if (!tenant.webhookUrl) {
+            res.status(400).json({ success: false, error: { code: 'NO_WEBHOOK_URL', message: 'Aucune URL de webhook configurée' } })
+            return
+        }
+        const payload = {
+            event:     'webhook.test',
+            tenantId:  tenant.id,
+            message:   'Ceci est un message de test envoyé par Convessa pour vérifier votre webhook.',
+            timestamp: new Date().toISOString(),
+        }
+        try {
+            const controller = new AbortController()
+            const timeout    = setTimeout(() => controller.abort(), 8000)
+            const response   = await fetch(tenant.webhookUrl, {
+                method:  'POST',
+                headers: { 'Content-Type': 'application/json', 'X-Convessa-Event': 'webhook.test' },
+                body:    JSON.stringify(payload),
+                signal:  controller.signal,
+            })
+            clearTimeout(timeout)
+            res.json({
+                success:    true,
+                statusCode: response.status,
+                ok:         response.ok,
+                message:    response.ok ? 'Webhook joignable — réponse reçue' : `Le webhook a répondu avec HTTP ${response.status}`,
+            })
+        } catch (err: unknown) {
+            const msg = err instanceof Error ? err.message : 'Erreur inconnue'
+            const isTimeout = msg.includes('abort') || msg.includes('timeout')
+            res.status(200).json({
+                success:  false,
+                ok:       false,
+                message:  isTimeout ? 'Timeout — le webhook n\'a pas répondu en 8 secondes' : `Impossible de joindre le webhook : ${msg}`,
+            })
         }
     })
 

@@ -16,6 +16,7 @@
   "license": "ISC",
   "dependencies": {
     "@hapi/boom": "9.1.4",
+    "@itsukichan/baileys": "^7.3.2",
     "@types/swagger-ui-express": "4.1.8",
     "@whiskeysockets/baileys": "7.0.0-rc11",
     "cors": "2.8.6",

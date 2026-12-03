@@ -250,15 +250,82 @@ export class TenantManager extends EventEmitter {
 
             // ── Messages entrants - capture des réponses aux boutons / listes ───
             sock.ev.on('messages.upsert', async (m) => {
-                if (m.type !== 'notify') return
-                
+                // Les votes poll arrivent parfois en type 'append', pas seulement 'notify'
+                // On traite les deux pour ne pas rater les réponses interactives
                 for (const msg of m.messages) {
                     try {
-                        // Extraire les informations du message
                         const from = msg.key.remoteJid
                         const messageContent = msg.message
                         
                         if (!from || !messageContent) continue
+
+                        // Log brut pour diagnostiquer tous les types de messages reçus
+                        const contentKeys = Object.keys(messageContent)
+                        if (contentKeys.some(k => k.toLowerCase().includes('poll') || k.toLowerCase().includes('button') || k.toLowerCase().includes('list'))) {
+                            logger.info(
+                                { component: 'TenantManager', tenantId, from: maskPhone(from), contentKeys, upsertType: m.type },
+                                'messages.upsert - message interactif reçu'
+                            )
+                        }
+
+                        // ── Vote poll via pollUpdateMessage dans upsert ──────────
+                        if (messageContent.pollUpdateMessage) {
+                            const pum = messageContent.pollUpdateMessage
+                            const pollMsgId = pum.pollCreationMessageKey?.id ?? null
+                            logger.info(
+                                { component: 'TenantManager', tenantId, from: maskPhone(from), pollMsgId },
+                                'pollUpdateMessage reçu dans upsert'
+                            )
+                            if (pollMsgId) {
+                                const { getPoll } = await import('../db/PollStore.js')
+                                const pollData = await getPoll(pollMsgId)
+                                if (pollData) {
+                                    const { decryptPollVote } = await import('@whiskeysockets/baileys')
+                                    const voterJid = msg.key.participant ?? from
+                                    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                                    const vote: any = pum.vote
+                                    if (vote?.encPayload && vote?.encIv) {
+                                        try {
+                                            const decoded = decryptPollVote(
+                                                { encPayload: vote.encPayload, encIv: vote.encIv },
+                                                {
+                                                    pollCreatorJid: pollData.creatorJid,
+                                                    pollMsgId,
+                                                    pollEncKey:     pollData.messageSecret,
+                                                    voterJid:       voterJid as string,
+                                                }
+                                            )
+                                            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                                            const selectedHashes: Buffer[] = (decoded as any).selectedOptions ?? []
+                                            if (selectedHashes.length > 0) {
+                                                const { createHash } = await import('crypto')
+                                                const matchedButton = pollData.buttons.find(btn => {
+                                                    const hash = createHash('sha256').update(btn.text).digest()
+                                                    return selectedHashes.some(h => Buffer.isBuffer(h) && h.equals(hash))
+                                                })
+                                                if (matchedButton) {
+                                                    const payload = {
+                                                        event: 'button.clicked', tenantId, from,
+                                                        buttonId: matchedButton.id, buttonText: matchedButton.text,
+                                                        timestamp: new Date().toISOString(), messageId: msg.key.id ?? null,
+                                                    }
+                                                    logger.info({ component: 'TenantManager', tenantId, from: maskPhone(from), buttonId: matchedButton.id }, 'Vote poll (upsert) → button.clicked')
+                                                    this.emit('button_response', tenantId, payload)
+                                                    const { dispatchWebhook } = await import('../services/webhookDispatcher.js')
+                                                    dispatchWebhook(tenantId, 'button.clicked', payload)
+                                                }
+                                            }
+                                        } catch (decryptErr) {
+                                            logger.warn({ component: 'TenantManager', tenantId, err: decryptErr }, 'Échec déchiffrement vote poll (upsert)')
+                                        }
+                                    }
+                                }
+                            }
+                            continue // pas un message normal, pas d'émission message_received
+                        }
+
+                        // Filtrer les messages non-notify pour les autres types
+                        if (m.type !== 'notify') continue
 
                         // Détecter réponse à une liste (listMessage)
                         if (messageContent.listResponseMessage) {
@@ -308,7 +375,7 @@ export class TenantManager extends EventEmitter {
                             dispatchWebhook(tenantId, 'button.clicked', payload)
                         }
 
-                        // Tous les messages entrants (texte, média, etc.)
+                        // Tous les messages entrants normaux (texte, média, etc.)
                         this.emit('message_received', tenantId, {
                             from,
                             messageId: msg.key.id ?? null,
@@ -325,6 +392,12 @@ export class TenantManager extends EventEmitter {
             sock.ev.on('messages.update', async (updates) => {
                 for (const update of updates) {
                     try {
+                        // Log brut pour diagnostiquer ce que Baileys envoie
+                        logger.info(
+                            { component: 'TenantManager', tenantId, updateKeys: Object.keys(update.update ?? {}), hasPollUpdates: !!(update.update?.pollUpdates?.length) },
+                            'messages.update reçu'
+                        )
+
                         if (!update.update?.pollUpdates?.length) continue
 
                         const waMessageId = update.key.id
@@ -786,50 +859,103 @@ export class TenantManager extends EventEmitter {
             throw new Error('Le message avec boutons doit contenir au moins 1 bouton')
         }
 
-        // poll (sondage WhatsApp) avec selectableCount:1 = choix unique.
-        // C'est la seule API interactive native supportée par Baileys v7 sur
-        // les comptes non-Business officiels. buttonsMessage et listMessage
-        // sont bloqués par WhatsApp depuis mi-2023 sur ces comptes.
+        // ── Stratégie : interactiveMessage via @itsukichan/baileys ──────────
+        // Ce fork ajoute les wrappers binaires (biz/interactive/native_flow)
+        // que WhiskeySockets n'implémente pas, permettant d'envoyer de vrais
+        // boutons interactifs natifs WhatsApp (cta_copy, quick_reply, etc.)
+        // sans passer par l'API Business officielle.
         //
-        // Format affiché pour l'utilisateur :
-        //   "[body]\n[footer]"  (titre du sondage)
-        //   options = textes des boutons
-        const pollName = buttons.footer
-            ? `${buttons.body}\n${buttons.footer}`
-            : buttons.body
+        // Format des boutons supportés :
+        //   - { id: "copy_code", text: "Copier le code", copyCode: "123456" }
+        //     → bouton 📋 Copier qui copie "123456" dans le presse-papier
+        //   - { id: "not_me", text: "Je n'ai pas demandé" }
+        //     → bouton ↩ quick_reply standard
+        //
+        // Fallback poll si l'envoi interactif échoue.
 
-        // Générer la messageSecret nous-mêmes pour pouvoir déchiffrer les votes
-        const { randomBytes } = await import('crypto')
-        const messageSecret = randomBytes(32)
+        const interactiveButtons = buttons.buttons.map(btn => {
+            if (btn.copyCode) {
+                return {
+                    name: 'cta_copy',
+                    buttonParamsJson: JSON.stringify({
+                        display_text: btn.text,
+                        copy_code:    btn.copyCode,
+                    }),
+                }
+            }
+            return {
+                name: 'quick_reply',
+                buttonParamsJson: JSON.stringify({
+                    display_text: btn.text,
+                    id:           btn.id,
+                }),
+            }
+        })
 
-        const result = await sock.sendMessage(remoteJid, {
-            poll: {
-                name:            pollName,
-                values:          buttons.buttons.map(btn => btn.text),
-                selectableCount: 1,
-                messageSecret,
-            },
-        }) as { key?: { id?: string | null } } | undefined
+        try {
+            // Utiliser @itsukichan/baileys pour l'envoi interactif
+            // On contourne le typage strict de WhiskeySockets avec relayMessage bas niveau
+            const { generateWAMessageFromContent, proto } = await import('@itsukichan/baileys') as any
 
-        // Persister en DB pour déchiffrer les votes ultérieurs (même après redémarrage)
-        const waMessageId = result?.key?.id
-        if (waMessageId) {
-            const jidRaw     = sock.user?.id ?? ''
-            const creatorJid = jidRaw.split(':')[0] + '@s.whatsapp.net'
+            // Construire le message interactif natif
+            const content = {
+                interactiveMessage: {
+                    body:   { text: buttons.body },
+                    footer: { text: buttons.footer ?? '' },
+                    nativeFlowMessage: {
+                        buttons: interactiveButtons,
+                    },
+                },
+            }
 
-            const { savePoll } = await import('../db/PollStore.js')
-            await savePoll({
-                waMessageId,
-                tenantId:      session.tenantId,
-                creatorJid,
-                messageSecret,
-                buttons:       buttons.buttons.map(btn => ({ id: btn.id, text: btn.text })),
-            }).catch(err => {
-                logger.warn({ component: 'TenantManager', tenantId: session.tenantId, err }, 'Impossible de persister le poll en DB')
+            const msg = await generateWAMessageFromContent(remoteJid, content, {
+                userJid: sock.user?.id,
             })
-        }
 
-        return result
+            await sock.relayMessage(remoteJid, msg.message!, { messageId: msg.key.id! })
+            return msg
+
+        } catch (interactiveErr) {
+            logger.warn(
+                { component: 'TenantManager', tenantId: session.tenantId, err: interactiveErr },
+                'interactiveMessage échoué — fallback poll'
+            )
+
+            // Fallback : poll à choix unique
+            const pollName = buttons.footer
+                ? `${buttons.body}\n${buttons.footer}`
+                : buttons.body
+
+            const { randomBytes } = await import('crypto')
+            const messageSecret = randomBytes(32)
+
+            const result = await sock.sendMessage(remoteJid, {
+                poll: {
+                    name:            pollName,
+                    values:          buttons.buttons.map(btn => btn.text),
+                    selectableCount: 1,
+                    messageSecret,
+                },
+            }) as { key?: { id?: string | null } } | undefined
+
+            const waMessageId = result?.key?.id
+            if (waMessageId) {
+                const jidRaw     = sock.user?.id ?? ''
+                const creatorJid = jidRaw.split(':')[0] + '@s.whatsapp.net'
+                const { savePoll } = await import('../db/PollStore.js')
+                await savePoll({
+                    waMessageId,
+                    tenantId:      session.tenantId,
+                    creatorJid,
+                    messageSecret,
+                    buttons:       buttons.buttons.map(btn => ({ id: btn.id, text: btn.text })),
+                }).catch(err => {
+                    logger.warn({ component: 'TenantManager', tenantId: session.tenantId, err }, 'Impossible de persister le poll en DB')
+                })
+            }
+
+            return result
+        }
     }
 
     // ── Getters ────────────────────────────────────────────────────────────────

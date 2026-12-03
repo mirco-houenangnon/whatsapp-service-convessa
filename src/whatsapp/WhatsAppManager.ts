@@ -327,30 +327,42 @@ export class WhatsAppManager extends EventEmitter {
     ): Promise<unknown> {
         if (!this.sock) throw new Error('Socket non initialisé')
 
-        // Validation : au moins 1 bouton
         if (!buttons.buttons || buttons.buttons.length === 0) {
             throw new Error('Le message avec boutons doit contenir au moins 1 bouton')
         }
 
-        // poll (sondage WhatsApp) avec selectableCount:1 = choix unique.
-        // C'est la seule API interactive native supportée par Baileys v7 sur
-        // les comptes non-Business officiels. buttonsMessage et listMessage
-        // sont bloqués par WhatsApp depuis mi-2023 sur ces comptes.
-        //
-        // Format affiché pour l'utilisateur :
-        //   "[body]\n[footer]"  (titre du sondage)
-        //   options = textes des boutons
-        const pollName = buttons.footer
-            ? `${buttons.body}\n${buttons.footer}`
-            : buttons.body
-
-        return this.sock.sendMessage(remoteJid, {
-            poll: {
-                name:           pollName,
-                values:         buttons.buttons.map(btn => btn.text),
-                selectableCount: 1,
-            },
+        const interactiveButtons = buttons.buttons.map(btn => {
+            if (btn.copyCode) {
+                return {
+                    name: 'cta_copy',
+                    buttonParamsJson: JSON.stringify({ display_text: btn.text, copy_code: btn.copyCode }),
+                }
+            }
+            return {
+                name: 'quick_reply',
+                buttonParamsJson: JSON.stringify({ display_text: btn.text, id: btn.id }),
+            }
         })
+
+        try {
+            const { generateWAMessageFromContent } = await import('@itsukichan/baileys') as any
+            const content = {
+                interactiveMessage: {
+                    body:   { text: buttons.body },
+                    footer: { text: buttons.footer ?? '' },
+                    nativeFlowMessage: { buttons: interactiveButtons },
+                },
+            }
+            const msg = await generateWAMessageFromContent(remoteJid, content, { userJid: this.sock.user?.id })
+            await this.sock.relayMessage(remoteJid, msg.message!, { messageId: msg.key.id! })
+            return msg
+        } catch {
+            // Fallback poll
+            const pollName = buttons.footer ? `${buttons.body}\n${buttons.footer}` : buttons.body
+            return this.sock.sendMessage(remoteJid, {
+                poll: { name: pollName, values: buttons.buttons.map(btn => btn.text), selectableCount: 1 },
+            })
+        }
     }
 
     // ── Groupes (compte admin) ────────────────────────────────────────────────

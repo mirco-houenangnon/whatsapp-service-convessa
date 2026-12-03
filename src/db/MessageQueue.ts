@@ -9,7 +9,7 @@ import { logger, maskPhone }   from '../services/logger.js'
 export type MessageStatus = 'queued' | 'sending' | 'sent' | 'failed'
 export type MediaType     = 'image' | 'video' | 'audio' | 'document'
 
-export interface ButtonItem  { id: string; text: string }
+export interface ButtonItem  { id: string; text: string; copyCode?: string }
 export interface MediaPayload { type: MediaType; mime: string; name?: string; url?: string; base64?: string }
 export interface ButtonsPayload { body: string; footer?: string; buttons: ButtonItem[] }
 export interface EnqueuePayload { recipient: string; message?: string; media?: MediaPayload; buttons?: ButtonsPayload }

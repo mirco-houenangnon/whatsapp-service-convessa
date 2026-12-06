@@ -136,7 +136,11 @@ export class TenantManager extends EventEmitter {
             const { version }          = await fetchLatestBaileysVersion()
 
             // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            const sock = makeWASocket({ version, logger: baileysLogger as any, auth: state, syncFullHistory: false })
+            const sock = makeWASocket({ version, logger: baileysLogger as any, auth: state, syncFullHistory: false,
+                // Proxy SOCKS5 via Cloudflare WARP pour contourner le blocage IP WhatsApp
+                // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                agent: new (require('socks-proxy-agent').SocksProxyAgent)('socks5://127.0.0.1:40000') as any,
+            })
 
             const session: TenantSession = {
                 tenantId,

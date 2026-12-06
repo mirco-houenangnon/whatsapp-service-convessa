@@ -137,9 +137,8 @@ export class TenantManager extends EventEmitter {
 
             // eslint-disable-next-line @typescript-eslint/no-explicit-any
             const sock = makeWASocket({ version, logger: baileysLogger as any, auth: state, syncFullHistory: false,
-                // Proxy SOCKS5 via tunnel SSH alwaysdata pour contourner le blocage IP WhatsApp
-                // eslint-disable-next-line @typescript-eslint/no-explicit-any
-                agent: new (await import('socks-proxy-agent') as any).SocksProxyAgent('socks5://127.0.0.1:40001'),
+                // Proxy SOCKS5 désactivé - connexion directe (réactiver si IP bloquée)
+                // agent: new (await import('socks-proxy-agent') as any).SocksProxyAgent('socks5://172.17.0.1:40001'),
             })
 
             const session: TenantSession = {

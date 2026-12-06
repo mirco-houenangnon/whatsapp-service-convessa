@@ -139,7 +139,7 @@ export class TenantManager extends EventEmitter {
             const sock = makeWASocket({ version, logger: baileysLogger as any, auth: state, syncFullHistory: false,
                 // Proxy SOCKS5 via Cloudflare WARP pour contourner le blocage IP WhatsApp
                 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-                agent: new (require('socks-proxy-agent').SocksProxyAgent)('socks5://127.0.0.1:40000') as any,
+                agent: new (await import('socks-proxy-agent') as any).SocksProxyAgent('socks5://127.0.0.1:40000'),
             })
 
             const session: TenantSession = {

@@ -94,9 +94,9 @@ export class WhatsAppManager extends EventEmitter {
                 connectTimeoutMs: 60_000,
                 qrTimeout: 60_000,
                 markOnlineOnConnect: true,
-                // Proxy SOCKS5 via Cloudflare WARP pour contourner le blocage IP WhatsApp
+                // Proxy SOCKS5 via tunnel SSH alwaysdata pour contourner le blocage IP WhatsApp
                 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-                agent: new (await import('socks-proxy-agent') as any).SocksProxyAgent('socks5://127.0.0.1:40000'),
+                agent: new (await import('socks-proxy-agent') as any).SocksProxyAgent('socks5://127.0.0.1:40001'),
             })
 
             logger.info({ component: 'WhatsAppManager' }, 'Socket créé - attente connexion...')

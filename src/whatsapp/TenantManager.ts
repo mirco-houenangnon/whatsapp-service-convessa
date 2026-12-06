@@ -166,7 +166,10 @@ export class TenantManager extends EventEmitter {
                     session.phone       = null
 
                     const code        = (lastDisconnect?.error as Boom)?.output?.statusCode
-                    const isLoggedOut = code === DisconnectReason.loggedOut
+                    // 401 = loggedOut (révoqué par l'utilisateur)
+                    // 405 = rejeté par WhatsApp (credentials invalides/expirées)
+                    // Les deux nécessitent un nouveau QR — pas de reconnexion automatique
+                    const isLoggedOut = code === DisconnectReason.loggedOut || code === 405
 
                     logger.warn({ component: 'TenantManager', tenantId, code }, 'Session tenant fermée')
 

@@ -171,12 +171,15 @@ export class TenantManager extends EventEmitter {
                     logger.warn({ component: 'TenantManager', tenantId, code }, 'Session tenant fermée')
 
                     if (isLoggedOut) {
-                        // Supprimer les credentials corrompus en base pour éviter
-                        // la boucle infinie au prochain redémarrage (401 → retry → 401…)
+                        // Session révoquée par WhatsApp : supprimer les credentials
+                        // et passer en pending_qr pour stopper toute tentative de
+                        // reconnexion automatique. L'utilisateur devra rescanner un QR.
                         await deleteSession(tenantId).catch(() => {/* ignoré */})
-                        await updateTenantStatus(tenantId, 'disconnected')
+                        await updateTenantStatus(tenantId, 'pending_qr')
                         this.emit('disconnected', tenantId, 'session_revoked')
                         this.sessions.delete(tenantId)
+                        // NE PAS relancer _initSession — attendre que l'utilisateur
+                        // clique "Scannez le QR" dans l'interface (createSession)
                     } else {
                         await updateTenantStatus(tenantId, 'disconnected')
                         this.emit('disconnected', tenantId, 'network')
@@ -858,152 +861,43 @@ export class TenantManager extends EventEmitter {
             throw new Error('Le message avec boutons doit contenir au moins 1 bouton')
         }
 
-        // ── interactiveMessage natif WhatsApp ────────────────────────────────
-        // Nécessite :
-        //   1. proto.Message.InteractiveMessage.create() pour le contenu
-        //   2. generateWAMessageFromContent() pour l'enveloppe WAMessage
-        //   3. relayMessage() avec additionalNodes contenant le nœud biz
-        //      (sans ce nœud le message arrive corrompu "En attente de ce message")
-        //
-        // Source : https://gist.github.com/Iucasmaia/7e9b39235e77dfaeb15f65d95b224090
+        // poll à choix unique — seul format interactif natif livré de manière
+        // fiable sur les comptes WhatsApp non-Business officiels avec Baileys.
+        // interactiveMessage (boutons natifs) est accepté par le serveur WA
+        // mais filtré avant livraison sur les comptes personnels.
+        const pollName = buttons.footer
+            ? `${buttons.body}\n${buttons.footer}`
+            : buttons.body
 
-        try {
-            const {
-                proto,
-                generateWAMessageFromContent,
-                isJidGroup,
-            } = await import('@whiskeysockets/baileys')
+        const { randomBytes } = await import('crypto')
+        const messageSecret = randomBytes(32)
 
-            // Construire les boutons natifs
-            const nativeFlowButtons = buttons.buttons.map(btn => {
-                if (btn.copyCode) {
-                    return proto.Message.InteractiveMessage.NativeFlowMessage.NativeFlowButton.create({
-                        name:            'cta_copy',
-                        buttonParamsJson: JSON.stringify({
-                            display_text: btn.text,
-                            copy_code:    btn.copyCode,
-                        }),
-                    })
-                }
-                return proto.Message.InteractiveMessage.NativeFlowMessage.NativeFlowButton.create({
-                    name:            'quick_reply',
-                    buttonParamsJson: JSON.stringify({
-                        display_text: btn.text,
-                        id:           btn.id,
-                    }),
-                })
+        const result = await sock.sendMessage(remoteJid, {
+            poll: {
+                name:            pollName,
+                values:          buttons.buttons.map(btn => btn.text),
+                selectableCount: 1,
+                messageSecret,
+            },
+        }) as { key?: { id?: string | null } } | undefined
+
+        const waMessageId = result?.key?.id
+        if (waMessageId) {
+            const jidRaw     = sock.user?.id ?? ''
+            const creatorJid = jidRaw.split(':')[0] + '@s.whatsapp.net'
+            const { savePoll } = await import('../db/PollStore.js')
+            await savePoll({
+                waMessageId,
+                tenantId:      session.tenantId,
+                creatorJid,
+                messageSecret,
+                buttons:       buttons.buttons.map(btn => ({ id: btn.id, text: btn.text })),
+            }).catch(err => {
+                logger.warn({ component: 'TenantManager', tenantId: session.tenantId, err }, 'Impossible de persister le poll en DB')
             })
-
-            const interactiveMessage = proto.Message.InteractiveMessage.create({
-                body: proto.Message.InteractiveMessage.Body.create({
-                    text: buttons.body,
-                }),
-                footer: proto.Message.InteractiveMessage.Footer.create({
-                    text: buttons.footer ?? '',
-                }),
-                nativeFlowMessage: proto.Message.InteractiveMessage.NativeFlowMessage.create({
-                    buttons:          nativeFlowButtons,
-                    messageParamsJson: '{}',
-                    messageVersion:   1,
-                }),
-            })
-
-            const waMessage = generateWAMessageFromContent(
-                remoteJid,
-                { interactiveMessage },
-                { userJid: sock.user?.id ?? '' }
-            )
-
-            // ── Nœud biz requis — sans lui le message est corrompu ───────────
-            const PRIVACY_MODE_TS_OFFSET = 77980457
-            const privacyModeTs = (Math.floor(Date.now() / 1000) - PRIVACY_MODE_TS_OFFSET).toString()
-
-            const bizNode = {
-                tag:   'biz',
-                attrs: {
-                    actual_actors:   '2',
-                    host_storage:    '2',
-                    privacy_mode_ts: privacyModeTs,
-                },
-                content: [
-                    {
-                        tag:   'interactive',
-                        attrs: { type: 'native_flow', v: '1' },
-                        content: [
-                            {
-                                tag:   'native_flow',
-                                attrs: { v: '9', name: 'mixed' },
-                            },
-                        ],
-                    },
-                    {
-                        tag:   'quality_control',
-                        attrs: { source_type: 'third_party' },
-                    },
-                ],
-            }
-
-            const botNode = { tag: 'bot', attrs: { biz_bot: '1' }, content: undefined }
-
-            // Les groupes reçoivent uniquement bizNode ; les DM reçoivent botNode + bizNode
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            const additionalNodes: any[] = isJidGroup(remoteJid)
-                ? [bizNode]
-                : [botNode, bizNode]
-
-            await sock.relayMessage(remoteJid, waMessage.message!, {
-                messageId:       waMessage.key.id!,
-                additionalNodes,
-            })
-
-            logger.info(
-                { component: 'TenantManager', tenantId: session.tenantId, messageId: waMessage.key.id },
-                'interactiveMessage envoyé ✅'
-            )
-
-            return waMessage
-
-        } catch (interactiveErr) {
-            logger.warn(
-                { component: 'TenantManager', tenantId: session.tenantId, err: interactiveErr },
-                'interactiveMessage échoué — fallback poll'
-            )
-
-            // Fallback : poll à choix unique
-            const pollName = buttons.footer
-                ? `${buttons.body}\n${buttons.footer}`
-                : buttons.body
-
-            const { randomBytes } = await import('crypto')
-            const messageSecret = randomBytes(32)
-
-            const result = await sock.sendMessage(remoteJid, {
-                poll: {
-                    name:            pollName,
-                    values:          buttons.buttons.map(btn => btn.text),
-                    selectableCount: 1,
-                    messageSecret,
-                },
-            }) as { key?: { id?: string | null } } | undefined
-
-            const waMessageId = result?.key?.id
-            if (waMessageId) {
-                const jidRaw     = sock.user?.id ?? ''
-                const creatorJid = jidRaw.split(':')[0] + '@s.whatsapp.net'
-                const { savePoll } = await import('../db/PollStore.js')
-                await savePoll({
-                    waMessageId,
-                    tenantId:      session.tenantId,
-                    creatorJid,
-                    messageSecret,
-                    buttons:       buttons.buttons.map(btn => ({ id: btn.id, text: btn.text })),
-                }).catch(err => {
-                    logger.warn({ component: 'TenantManager', tenantId: session.tenantId, err }, 'Impossible de persister le poll en DB')
-                })
-            }
-
-            return result
         }
+
+        return result
     }
 
     // ── Getters ────────────────────────────────────────────────────────────────

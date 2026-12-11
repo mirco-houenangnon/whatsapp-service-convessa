@@ -4,47 +4,34 @@
  * WhatsApp attend le format E.164 sans le + :
  *   indicatif pays + numéro local sans zéro de tête
  *
- * Exemples attendus :
- *   +229 51 99 93 58      →  22951999358
- *   +229 01 51 99 93 58   →  22951999358  (01 = préfixe opérateur béninois, à retirer)
- *   0151999358            →  22951999358  (numéro local béninois avec 01, +229 déduit)
- *   51999358              →  22951999358  (numéro béninois nu, +229 déduit)
- *   +22951999358          →  22951999358  (déjà au bon format)
- *   +33 6 12 34 56 78     →  33612345678
- *   06 12 34 56 78        →  612345678    (sans pays → on ne peut pas deviner l'indicatif)
+ * ── Cas Bénin post-réforme 2023 ───────────────────────────────────────────────
+ * Le Bénin est passé à 10 chiffres locaux. Les numéros commencent désormais par
+ * 01, 02, 04, 05, etc. WhatsApp enregistre ces numéros avec le préfixe :
+ *   22901XXXXXXXX  (12 chiffres) → format valide post-réforme
+ *   229XXXXXXXX    (11 chiffres) → ancien format (encore actif)
  *
- * IMPORTANT : pour les numéros locaux sans indicatif, le frontend doit utiliser
- * PhoneInput (react-phone-number-input) qui force la saisie E.164 complète.
- * Cette fonction est le dernier filet de sécurité côté backend.
- *
- * ── Cas particulier Bénin ─────────────────────────────────────────────────────
- * L'ancien réseau béninois utilisait un préfixe "01" devant les numéros à 8 chiffres,
- * donnant 10 chiffres locaux (01XXXXXXXX). Avec le nouveau plan de numérotation,
- * les numéros sont à 8 chiffres (XXXXXXXX). WhatsApp n'accepte que 229XXXXXXXX (11 chiffres).
- *
- * Règle : si après l'indicatif 229 on trouve "01" suivi de 8 chiffres → retirer "01".
- * Ex: 229 01 51999358 (12 chiffres) → 229 51999358 (11 chiffres) ✓
+ * On NE retire plus le "01" automatiquement. Le numéro saisi est conservé tel quel
+ * après nettoyage des séparateurs.
  */
 
 /**
- * Règles pays : indicatif → longueur attendue du numéro LOCAL (sans indicatif, sans zéro).
- * Utilisé pour détecter et supprimer les zéros/préfixes de tête erronés.
+ * Règles pays : indicatif → longueur(s) attendue(s) du numéro complet (indicatif inclus).
  */
 const COUNTRY_RULES: Record<string, { localLength: number; stripPrefixes?: string[] }> = {
-  '229': { localLength: 8,  stripPrefixes: ['01'] }, // Bénin - ancien préfixe opérateur 01
-  '225': { localLength: 10 },                         // Côte d'Ivoire
-  '221': { localLength: 9  },                         // Sénégal
-  '226': { localLength: 8  },                         // Burkina Faso
-  '227': { localLength: 8  },                         // Niger
-  '228': { localLength: 8  },                         // Togo
-  '237': { localLength: 9  },                         // Cameroun
-  '224': { localLength: 9  },                         // Guinée
-  '223': { localLength: 8  },                         // Mali
-  '212': { localLength: 9  },                         // Maroc
-  '33':  { localLength: 9  },                         // France
-  '32':  { localLength: 9  },                         // Belgique
-  '1':   { localLength: 10 },                         // USA/Canada
-  '44':  { localLength: 10 },                         // Royaume-Uni
+  '229': { localLength: 8  }, // Bénin - 229XXXXXXXX (ancien) OU 22901XXXXXXXX (nouveau) - les deux valides
+  '225': { localLength: 10 }, // Côte d'Ivoire
+  '221': { localLength: 9  }, // Sénégal
+  '226': { localLength: 8  }, // Burkina Faso
+  '227': { localLength: 8  }, // Niger
+  '228': { localLength: 8  }, // Togo
+  '237': { localLength: 9  }, // Cameroun
+  '224': { localLength: 9  }, // Guinée
+  '223': { localLength: 8  }, // Mali
+  '212': { localLength: 9  }, // Maroc
+  '33':  { localLength: 9  }, // France
+  '32':  { localLength: 9  }, // Belgique
+  '1':   { localLength: 10 }, // USA/Canada
+  '44':  { localLength: 10 }, // Royaume-Uni
 }
 
 /**
@@ -66,30 +53,21 @@ export function normalizePhone(raw: string): string {
     for (const code of sortedCodes) {
         if (digits.startsWith(code)) {
             const rule = COUNTRY_RULES[code]!
-            let local = digits.slice(code.length) // partie après l'indicatif
+            const local = digits.slice(code.length) // partie après l'indicatif
 
-            // 4a. Supprimer les préfixes opérateurs connus (ex: "01" béninois)
-            if (rule.stripPrefixes) {
-                for (const prefix of rule.stripPrefixes) {
-                    if (local.startsWith(prefix) && local.length === prefix.length + rule.localLength) {
-                        local = local.slice(prefix.length)
-                        break
-                    }
-                }
+            // Supprimer le zéro de tête local si le numéro est trop long d'1 chiffre
+            // (ex: 0XXXXXXXX → XXXXXXXX) — mais PAS pour les préfixes comme "01" béninois
+            if (local.startsWith('0') && local.length === rule.localLength + 1 && !local.startsWith('01')) {
+                return code + local.slice(1)
             }
 
-            // 4b. Supprimer le zéro de tête local si le numéro est trop long
-            if (local.startsWith('0') && local.length === rule.localLength + 1) {
-                local = local.slice(1)
-            }
-
-            return code + local
+            // Retourner tel quel — le numéro complet est déjà correct
+            return digits
         }
     }
 
-    // 5. Pas d'indicatif connu détecté - retirer juste le zéro de tête s'il existe
-    //    (numéro local sans indicatif - le frontend doit envoyer E.164)
-    if (digits.startsWith('0')) {
+    // 4. Pas d'indicatif connu détecté - retirer juste le zéro de tête s'il existe
+    if (digits.startsWith('0') && !digits.startsWith('01')) {
         return digits.slice(1)
     }
 
@@ -118,23 +96,6 @@ export function toWhatsAppJid(phone: string): string {
  * @returns Numéro au format E.164 (avec +) prêt à être envoyé à Firebase
  */
 export function toFirebaseE164(normalizedPhone: string): string {
-    const sortedCodes = Object.keys(COUNTRY_RULES).sort((a, b) => b.length - a.length)
-
-    for (const code of sortedCodes) {
-        if (normalizedPhone.startsWith(code)) {
-            const rule  = COUNTRY_RULES[code]!
-            const local = normalizedPhone.slice(code.length)
-
-            // Si un préfixe opérateur a été retiré pour WhatsApp (ex: "01" béninois)
-            // et que le numéro local a bien la longueur "courte" attendue,
-            // on le réinjecte pour satisfaire la validation Firebase.
-            if (rule.stripPrefixes && local.length === rule.localLength) {
-                return `+${code}${rule.stripPrefixes[0]}${local}`
-            }
-
-            return `+${normalizedPhone}`
-        }
-    }
-
+    // Le numéro est déjà complet (avec 01 si nécessaire) - juste ajouter le +
     return `+${normalizedPhone}`
 }

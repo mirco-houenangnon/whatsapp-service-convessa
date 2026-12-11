@@ -214,14 +214,17 @@ export function sendRouter(tenantManager: TenantManager): Router {
                 dispatchWebhook(tenantIdForWebhook, 'message.sent', { messageId, tenantId, to: remoteJid, waMessageId })
             })
             .catch(async (err) => {
-                const message = err instanceof Error ? err.message : String(err)
-                await markMessageFailed(messageId, 'SEND_ERROR', message)
+                const message  = err instanceof Error ? err.message : String(err)
+                const errCode  = (err as { code?: string }).code === 'NUMBER_NOT_ON_WHATSAPP'
+                    ? 'NUMBER_NOT_ON_WHATSAPP'
+                    : 'SEND_ERROR'
+                await markMessageFailed(messageId, errCode, message)
                 logger.error({ component: 'SendRoute', tenantId, messageId, err }, 'Échec envoi message tenant (confirmé)')
                 tenantManager.emit('message_status', tenantId, {
-                    messageId, status: 'failed', to: remoteJid, error: message,
+                    messageId, status: 'failed', to: remoteJid, error: message, errorCode: errCode,
                 })
                 const { dispatchWebhook } = await import('../../services/webhookDispatcher.js')
-                dispatchWebhook(tenantIdForWebhook, 'message.failed', { messageId, tenantId, to: remoteJid, error: message })
+                dispatchWebhook(tenantIdForWebhook, 'message.failed', { messageId, tenantId, to: remoteJid, error: message, errorCode: errCode })
             })
     }
 

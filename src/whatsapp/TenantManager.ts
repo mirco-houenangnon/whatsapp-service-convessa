@@ -696,6 +696,33 @@ export class TenantManager extends EventEmitter {
             throw new Error('Session tenant non connectée')
         }
 
+        // ── Vérifier que le numéro existe sur WhatsApp (contacts uniquement) ──
+        // Les groupes (JID se terminant par @g.us) sont exclus de cette vérification.
+        if (remoteJid.endsWith('@s.whatsapp.net')) {
+            const phone = remoteJid.replace('@s.whatsapp.net', '')
+            try {
+                const results = await session.sock.onWhatsApp(phone)
+                const found = results?.[0]?.exists === true
+                if (!found) {
+                    const err = new Error(`Le numéro +${phone} n'a pas de compte WhatsApp`) as Error & { code: string }
+                    err.code = 'NUMBER_NOT_ON_WHATSAPP'
+                    throw err
+                }
+                // Utiliser le JID canonique retourné par WhatsApp (peut différer du JID fourni)
+                const canonicalJid = results[0]!.jid
+                if (canonicalJid && canonicalJid !== remoteJid) {
+                    remoteJid = canonicalJid
+                }
+            } catch (checkErr) {
+                // Si onWhatsApp échoue (timeout réseau, etc.) → on laisse passer
+                // pour ne pas bloquer l'envoi sur une vérification non critique
+                if ((checkErr as { code?: string }).code === 'NUMBER_NOT_ON_WHATSAPP') {
+                    throw checkErr
+                }
+                logger.warn({ component: 'TenantManager', tenantId, remoteJid, err: checkErr }, 'Vérification onWhatsApp échouée — envoi tenté quand même')
+            }
+        }
+
         // Envoyer depuis la session propre du tenant (pas le manager admin)
         let sendPromise: Promise<unknown>
 

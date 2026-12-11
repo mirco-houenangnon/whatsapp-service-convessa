@@ -701,24 +701,31 @@ export class TenantManager extends EventEmitter {
         if (remoteJid.endsWith('@s.whatsapp.net')) {
             const phone = remoteJid.replace('@s.whatsapp.net', '')
             try {
-                const results = await session.sock.onWhatsApp(phone)
-                const found = results?.[0]?.exists === true
-                if (!found) {
-                    const err = new Error(`Le numéro +${phone} n'a pas de compte WhatsApp`) as Error & { code: string }
-                    err.code = 'NUMBER_NOT_ON_WHATSAPP'
-                    throw err
+                // Timeout court : si WhatsApp ne répond pas en 8s → on laisse passer
+                const checkPromise = session.sock.onWhatsApp(phone)
+                const timeoutPromise = new Promise<null>((resolve) => setTimeout(() => resolve(null), 8_000))
+
+                const results = await Promise.race([checkPromise, timeoutPromise])
+
+                if (results !== null) {
+                    const found = Array.isArray(results) && results[0]?.exists === true
+                    if (!found) {
+                        const err = new Error(`Le numéro +${phone} n'a pas de compte WhatsApp`) as Error & { code: string }
+                        err.code = 'NUMBER_NOT_ON_WHATSAPP'
+                        throw err
+                    }
+                    // Utiliser le JID canonique retourné par WhatsApp (peut différer du JID fourni)
+                    const canonicalJid = Array.isArray(results) ? results[0]?.jid : undefined
+                    if (canonicalJid && canonicalJid !== remoteJid) {
+                        remoteJid = canonicalJid
+                    }
                 }
-                // Utiliser le JID canonique retourné par WhatsApp (peut différer du JID fourni)
-                const canonicalJid = results[0]!.jid
-                if (canonicalJid && canonicalJid !== remoteJid) {
-                    remoteJid = canonicalJid
-                }
+                // Si results === null → timeout → on laisse passer l'envoi
             } catch (checkErr) {
-                // Si onWhatsApp échoue (timeout réseau, etc.) → on laisse passer
-                // pour ne pas bloquer l'envoi sur une vérification non critique
                 if ((checkErr as { code?: string }).code === 'NUMBER_NOT_ON_WHATSAPP') {
                     throw checkErr
                 }
+                // Toute autre erreur (réseau, timeout interne) → on laisse passer
                 logger.warn({ component: 'TenantManager', tenantId, remoteJid, err: checkErr }, 'Vérification onWhatsApp échouée — envoi tenté quand même')
             }
         }

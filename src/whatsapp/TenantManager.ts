@@ -171,9 +171,8 @@ export class TenantManager extends EventEmitter {
                     const code        = (lastDisconnect?.error as Boom)?.output?.statusCode
                     // 401 = loggedOut (révoqué par l'utilisateur)
                     // 405 = rejeté par WhatsApp (credentials invalides/expirées)
-                    // 500 = badSession (session corrompue)
-                    // Les trois nécessitent un nouveau QR — pas de reconnexion automatique
-                    const isLoggedOut = code === DisconnectReason.loggedOut || code === 405 || code === 500
+                    // 500 = badSession → reconnexion automatique, PAS de suppression des credentials
+                    const isLoggedOut = code === DisconnectReason.loggedOut || code === 405
 
                     logger.warn({ component: 'TenantManager', tenantId, code }, 'Session tenant fermée')
 
@@ -185,6 +184,10 @@ export class TenantManager extends EventEmitter {
                         await updateTenantStatus(tenantId, 'pending_qr')
                         this.emit('disconnected', tenantId, 'session_revoked')
                         this.sessions.delete(tenantId)
+
+                        // ── Notifier l'utilisateur par email ────────────────────
+                        this._notifyTenantDisconnect(tenantId, session.phone ?? 'inconnu', code ?? 0).catch(() => {})
+
                         // NE PAS relancer _initSession — attendre que l'utilisateur
                         // clique "Scannez le QR" dans l'interface (createSession)
                     } else {
@@ -930,6 +933,33 @@ export class TenantManager extends EventEmitter {
         this._closeSocket(tenantId, session.sock)
         this.sessions.delete(tenantId)
         await updateTenantStatus(tenantId, 'disconnected')
+    }
+
+    // ── Notification email de déconnexion tenant ──────────────────────────────
+
+    private async _notifyTenantDisconnect(tenantId: string, phone: string, code: number): Promise<void> {
+        try {
+            const tenant = await getTenantById(tenantId)
+            if (!tenant?.userUid) return
+
+            // Récupérer l'email de l'utilisateur depuis auth_users
+            const { query } = await import('../db/connection.js')
+            const rows = await query<{ email: string | null }>(
+                'SELECT email FROM auth_users WHERE uid = ? LIMIT 1',
+                [tenant.userUid]
+            )
+            const email = rows[0]?.email
+            if (!email) return
+
+            const { sendTenantDisconnectAlert } = await import('../services/mailer.js')
+            await sendTenantDisconnectAlert(email, {
+                phone:      phone,
+                reason:     code === 401 ? 'Session révoquée (appareil déconnecté)' : `Connexion rejetée (code ${code})`,
+                occurredAt: new Date().toISOString(),
+            })
+        } catch (err) {
+            logger.warn({ component: 'TenantManager', tenantId, err }, 'Impossible d\'envoyer la notification email de déconnexion')
+        }
     }
 
     private _closeSocket(tenantId: string, sock: WASocket): void {

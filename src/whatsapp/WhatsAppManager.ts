@@ -124,8 +124,9 @@ export class WhatsAppManager extends EventEmitter {
                     this.connectedAt     = null
 
                     const statusCode      = (lastDisconnect?.error as Boom)?.output?.statusCode
-                    // 401 = loggedOut, 405 = credentials invalides, 500 = badSession
-                    const isLoggedOut     = statusCode === DisconnectReason.loggedOut || statusCode === 405 || statusCode === 500
+                    // 401 = loggedOut, 405 = credentials invalides
+                    // 500 = badSession → reconnexion automatique sans supprimer les credentials
+                    const isLoggedOut     = statusCode === DisconnectReason.loggedOut || statusCode === 405
                     const shouldReconnect = !isLoggedOut
 
                     logger.warn(
